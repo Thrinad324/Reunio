@@ -1,5 +1,11 @@
 {
   "rewrites": [
+    { "source": "/login", "destination": "/login.html" },
+    { "source": "/dashboard", "destination": "/dashboard.html" },
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/help", "destination": "/help.html" },
+    { "source": "/privacy", "destination": "/privacy.html" },
+    { "source": "/terms", "destination": "/terms.html" },
     {
       "source": "/api/:path*",
       "destination": "https://the-lost-found-xkve.hatchable.site/api/:path*"
