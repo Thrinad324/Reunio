@@ -1,65 +1,74 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
+  <meta charset="utf-8"><meta name="referrer" content="strict-origin-when-cross-origin"><meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f4f6f1">
-  <meta name="description" content="Reunio uses consent-based Gemini vision, intelligent matching and private ownership checks to reunite lost items.">
+  <meta name="description" content="Reunio helps community members report lost and found items, review possible matches and arrange safer handoffs.">
+  <meta property="og:type" content="website"><meta property="og:title" content="Reunio — Lost & Found">
+  <meta property="og:description" content="A privacy-aware way to reconnect lost items with their owners.">
+  <meta property="og:url" content="https://the-lost-found-xkve.hatchable.site/">
+  <meta name="twitter:card" content="summary"><meta name="twitter:title" content="Reunio — Lost & Found">
+  <meta name="twitter:description" content="Report it, match it, bring it home.">
   <title>Reunio — Lost & Found</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/theme.css">
+  <script defer src="/ui.js"></script>
   <script defer src="/app.js"></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to main content</a>
   <header class="wrap topbar">
     <a class="brand" href="/" aria-label="Reunio home">
-      <span class="brand-mark">⌕</span><span>Reunio</span>
+      <span class="brand-mark" aria-hidden="true">⌕</span><span>Reunio</span>
     </a>
     <nav class="nav" aria-label="Main navigation">
       <a href="#how">How it works</a><a href="#recent">Recent finds</a><a href="#about">Our promise</a>
     </nav>
     <div class="top-actions">
       <a class="btn btn-line" href="/login">Sign in</a>
-      <button class="btn btn-dark" onclick="openReport('found')">＋ Report an item</button>
+      <button class="btn btn-dark" type="button" data-open-report="found"><span aria-hidden="true">＋</span> Report an item</button>
     </div>
   </header>
 
-  <main>
+  <main id="main" tabindex="-1">
     <section class="wrap hero">
       <div class="hero-copy">
-        <div class="eyebrow">AI-ASSISTED LOST & FOUND · A SMARTER WAY HOME</div>
+        <div class="eyebrow">COMMUNITY LOST & FOUND · A SMARTER WAY HOME</div>
         <h1 class="display">Lost something?<br><em>Let's bring it</em><br>back to you.</h1>
-        <p>Reunio brings the clues together: optional Gemini image understanding, smart matching across descriptions, places and time, and private ownership checks before anything is returned.</p>
+        <p>One clear report can start a reunion. Share what went missing, help return something you found, and let the details connect the dots.</p>
         <div class="hero-actions">
-          <button class="btn btn-dark" onclick="openReport('lost')">I lost something <span>↗</span></button>
-          <button class="btn btn-lime" onclick="openReport('found')">I found something <span>↗</span></button>
+          <button class="btn btn-dark" type="button" data-open-report="lost">I lost something <span aria-hidden="true">↗</span></button>
+          <button class="btn btn-lime" type="button" data-open-report="found">I found something <span aria-hidden="true">↗</span></button>
         </div>
-        <div class="trust-row">
-          <span>Private ownership checks</span><span>Photo-assisted matching</span><span>Secure handoff</span>
+        <div class="trust-row" role="list" aria-label="What Reunio offers">
+          <span role="listitem">Private ownership checks</span><span role="listitem">Photo-assisted matching</span><span role="listitem">Secure handoff</span>
         </div>
-        <div class="stats" aria-label="Live community recovery statistics">
+        <div class="stats" role="group" aria-label="Live community recovery statistics" aria-live="polite">
           <div class="stat"><strong id="stat-recovered">—</strong><span>ITEMS REUNITED</span></div>
           <div class="stat"><strong id="stat-active">—</strong><span>ACTIVE CASES</span></div>
           <div class="stat"><strong id="stat-rate">—</strong><span>RECOVERY RATE</span></div>
         </div>
       </div>
-      <div class="hero-art" aria-label="Illustration of a backpack and matching clues">
-        <div class="hero-art-top"><span>THE REUNIO DETECTIVE DESK</span><span class="hero-status">READY TO HELP</span></div>
+      <div class="hero-art" role="img" aria-label="Illustration: a backpack connected to photo details and private ownership clues">
+        <div class="hero-art-top"><span>THE LOST & FOUND DETECTIVE DESK</span><span class="hero-status">READY TO HELP</span></div>
         <div class="hero-orbit"></div>
-        <div class="hero-item"><span>🎒</span></div>
-        <div class="hero-float float-left"><span class="mini-label">01 / GEMINI VISION</span><strong>Visual details</strong><small>Shape · colour · visible marks</small></div>
-        <div class="hero-float float-right"><span class="mini-label">03 / PRIVATE PROOF</span><strong>Three hidden clues</strong><small>Only the owner can answer</small></div>
+        <div class="hero-item" aria-hidden="true"><span>🎒</span></div>
+        <div class="hero-float float-left"><span class="mini-label">01 / PHOTO</span><strong>Visual details</strong><small>Colour · shape · category</small></div>
+        <div class="hero-float float-right"><span class="mini-label">02 / OWNERSHIP</span><strong>Private clues</strong><small>Only the true owner can confirm</small></div>
         <div class="hero-caption"><span>LESS SEARCHING. MORE REUNITING.</span><strong>Every clue has a place.</strong></div>
       </div>
     </section>
 
-    <section class="wrap action-section" aria-label="Start a report">
+    <section class="wrap action-section" aria-labelledby="start-heading">
+      <h2 id="start-heading" class="sr-only">Start a report</h2>
       <div class="action-grid">
         <article class="card action-card">
           <div>
             <div class="eyebrow">01 / OWNER</div>
             <h3>Something's missing.</h3>
             <p>Tell us what went missing. We'll look for a promising match.</p>
-            <button class="btn btn-line" onclick="openReport('lost')">Report a lost item <span>↗</span></button>
+            <button class="btn btn-line" type="button" data-open-report="lost">Report a lost item <span aria-hidden="true">↗</span></button>
           </div>
           <span class="action-icon" aria-hidden="true">⌕</span>
         </article>
@@ -68,67 +77,51 @@
             <div class="eyebrow">02 / FINDER</div>
             <h3>Found a little something?</h3>
             <p>Keep it safe and add the details that only its owner would know.</p>
-            <button class="btn btn-lime" onclick="openReport('found')">Report a found item <span>↗</span></button>
+            <button class="btn btn-lime" type="button" data-open-report="found">Report a found item <span aria-hidden="true">↗</span></button>
           </div>
           <span class="action-icon" style="background:#ffe2d6" aria-hidden="true">✳</span>
         </article>
       </div>
     </section>
 
-    <section class="section section-tint" id="how">
+    <section class="section section-tint" id="how" aria-labelledby="how-heading">
       <div class="wrap">
         <div class="section-head">
-          <div><div class="eyebrow">A CLEAR PATH FROM LOST TO FOUND</div><h2>Three steps. One happy ending.</h2></div>
+          <div><div class="eyebrow">A CLEAR PATH FROM LOST TO FOUND</div><h2 id="how-heading">Three steps. One happy ending.</h2></div>
           <p>Simple for the community. Thoughtful about privacy. Clear at every step of the handoff.</p>
         </div>
         <div class="steps">
           <article class="card step"><span class="step-no">01 — REPORT</span><h3>Tell us the story.</h3><p>Add an item name, category, place or area and date. A photo can help us spot visual similarities.</p></article>
           <article class="card step"><span class="step-no">02 — MATCH</span><h3>Let the clues connect.</h3><p>Item details, visual descriptions, location and timing help surface possible matches.</p></article>
-          <article class="card step"><span class="step-no">03 — RECOVER</span><h3>Make the reunion.</h3><p>The owner confirms hidden details, the finder presents a pickup token, and the owner confirms receipt.</p></article>
+          <article class="card step"><span class="step-no">03 — RECOVER</span><h3>Make the reunion.</h3><p>The owner confirms hidden details, hands the finder a one-time token when they meet, and confirms receipt.</p></article>
         </div>
       </div>
     </section>
 
-    <section class="workflow-section">
-      <div class="wrap">
-        <div class="section-head workflow-heading">
-          <div><div class="eyebrow">THE LOST & FOUND DETECTIVE</div><h2>From first clue to confirmed reunion.</h2></div>
-          <p>One explainable workflow. People stay in control of every important decision.</p>
-        </div>
-        <div class="workflow-grid">
-          <article class="workflow-card"><span class="workflow-index">01 / SEE</span><span class="workflow-icon" aria-hidden="true">✳</span><h3>Understand the item.</h3><p>With separate consent, Gemini describes visible colours, shape and details. Sensitive categories are kept out of photo AI.</p></article>
-          <article class="workflow-card"><span class="workflow-index">02 / COMPARE</span><span class="workflow-icon" aria-hidden="true">⌕</span><h3>Connect the clues.</h3><p>The matcher weighs image descriptions, text, category, place and time, then surfaces up to three promising leads.</p></article>
-          <article class="workflow-card"><span class="workflow-index">03 / VERIFY</span><span class="workflow-icon" aria-hidden="true">✓</span><h3>Prove ownership.</h3><p>Both people accept a lead. The owner answers three private questions; at least two must match.</p></article>
-          <article class="workflow-card"><span class="workflow-index">04 / RETURN</span><span class="workflow-icon" aria-hidden="true">↗</span><h3>Complete the handoff.</h3><p>A one-time 72-hour token coordinates the return. The owner confirms receipt before the case closes.</p></article>
-        </div>
-        <p class="workflow-footnote">Notifications keep both participants updated. No AI result alone can verify an owner or close a case.</p>
-      </div>
-    </section>
-
-    <section class="section wrap" id="recent">
+    <section class="section wrap" id="recent" aria-labelledby="recent-heading">
       <div class="section-head">
-        <div><div class="eyebrow">RECENTLY FOUND</div><h2>Recently found things.</h2></div>
-        <a class="btn btn-line" href="#recent" onclick="loadReports()">Refresh listings ↻</a>
+        <div><div class="eyebrow">FRESH CLUES FROM THE COMMUNITY</div><h2 id="recent-heading">Recently found things.</h2></div>
+        <button class="btn btn-line" type="button" id="refresh-listings">Refresh listings <span aria-hidden="true">↻</span></button>
       </div>
-      <div class="listing-filters" aria-label="Filter found items">
+      <div class="listing-filters" role="search" aria-label="Filter found items">
         <select class="field" id="filter-category" aria-label="Filter by category">
           <option value="">All categories</option><option>ID Card</option><option>Phone</option><option>Laptop</option><option>Tablet</option><option>Headphones</option><option>Charger / Cable</option><option>Wallet / Purse</option><option>Keys</option><option>Bag / Backpack</option><option>Water Bottle</option><option>Book / Notebook</option><option>Calculator</option><option>Watch</option><option>Jewellery / Accessory</option><option>Clothing</option><option>Umbrella</option><option>Spectacles</option><option>Other</option>
         </select>
-        <select class="field" id="filter-location" aria-label="Filter by place or area"><option value="">All locations</option></select>
+        <select class="field" id="filter-location" aria-label="Filter by place or area"><option value="">All areas</option></select>
         <button class="btn btn-line" id="clear-filters" type="button">Clear filters</button>
       </div>
-      <div id="listing-grid" class="listing-grid">
+      <div id="listing-grid" class="listing-grid" aria-live="polite" aria-busy="true">
         <article class="card item-card"><div class="item-body"><span class="pill">LIVE REPORTS</span><h3>No public finds yet.</h3><div class="item-meta">Newly reported found items will appear here.</div></div></article>
       </div>
-      <p id="listing-note" class="item-meta" style="margin-top:16px">Only safe found-item details are shown. Private ownership clues stay hidden.</p>
+      <p id="listing-note" class="item-meta" style="margin-top:16px" role="status">Only safe found-item details are shown. Private ownership clues stay hidden.</p>
     </section>
 
-    <section class="section promise" id="about">
+    <section class="section promise" id="about" aria-labelledby="about-heading">
       <div class="wrap promise-grid">
-        <div><div class="eyebrow" style="color:#c7f36b">GOOD KARMA, BUILT IN</div><h2>A community that<br>looks out for<br>its own.</h2></div>
+        <div><div class="eyebrow" style="color:#c7f36b">GOOD KARMA, BUILT IN</div><h2 id="about-heading">A community that<br>looks out for<br>its own.</h2></div>
         <div>
           <p>Lost items can hold a lot of meaning. We keep ownership details private, make possible matches easier to review, and only close a case after the owner confirms the item is back.</p>
-          <div class="promise-note">PRIVATE BY DESIGN · COMMUNITY POWERED · ✳</div>
+          <div class="promise-note">PRIVATE BY DESIGN · COMMUNITY POWERED <span aria-hidden="true">· ✳</span></div>
         </div>
       </div>
     </section>
@@ -136,9 +129,9 @@
 
   <footer class="footer">
     <div class="wrap footer-row">
-      <a class="brand" href="/" style="color:white"><span class="brand-mark">⌕</span> Reunio</a>
+      <a class="brand" href="/" style="color:white"><span class="brand-mark" aria-hidden="true">⌕</span> Reunio</a>
       <span class="footer-meta">Made for the moments that matter. © 2026</span>
-      <nav class="footer-meta" aria-label="Footer"><a href="/help.html">Help</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a> · <a href="/login">Your dashboard ↗</a></nav>
+      <nav class="footer-meta" aria-label="Footer"><a href="/help.html">Help</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a> · <a href="/login">Your dashboard <span aria-hidden="true">↗</span></a></nav>
     </div>
   </footer>
 
@@ -146,13 +139,13 @@
     <div class="modal">
       <div class="modal-head">
         <div><div class="eyebrow">A NEW CASE</div><h2 id="modal-title">Report an item</h2></div>
-        <button class="btn btn-line" onclick="closeReport()" aria-label="Close report form">✕</button>
+        <button class="btn btn-line" type="button" data-close-modal aria-label="Close report form"><span aria-hidden="true">✕</span></button>
       </div>
-      <form id="report-form">
+      <form id="report-form" aria-describedby="report-form-note">
         <div class="form-grid">
           <div>
             <label for="report-type">I'm reporting</label>
-            <select class="field" id="report-type"><option value="lost">Something I lost</option><option value="found">Something I found</option></select>
+            <select class="field" id="report-type" autofocus><option value="lost">Something I lost</option><option value="found">Something I found</option></select>
           </div>
           <div>
             <label for="category">Category</label>
@@ -160,23 +153,24 @@
               <option value="">Choose category</option><option>ID Card</option><option>Phone</option><option>Laptop</option><option>Tablet</option><option>Headphones</option><option>Charger / Cable</option><option>Wallet / Purse</option><option>Keys</option><option>Bag / Backpack</option><option>Water Bottle</option><option>Book / Notebook</option><option>Calculator</option><option>Watch</option><option>Jewellery / Accessory</option><option>Clothing</option><option>Umbrella</option><option>Spectacles</option><option>Other</option>
             </select>
           </div>
-          <div class="span-2"><label for="title">Item name</label><input class="field" id="title" placeholder="e.g. Black Sony headphones" maxlength="100" required></div>
+          <div class="span-2"><label for="title">Item name</label><input class="field" id="title" placeholder="e.g. Black Sony headphones" maxlength="100" required autocomplete="off"></div>
           <div class="span-2"><label for="description">Description and distinguishing details</label><textarea class="field" id="description" rows="3" maxlength="1000" placeholder="Colour, brand, marks, where you last saw it…"></textarea></div>
-          <div><label for="location">Place or area</label><input class="field" id="location" list="location-options" maxlength="100" placeholder="e.g. Main entrance, food court, bus stop" autocomplete="off" required><datalist id="location-options"></datalist></div>
+          <div><label for="location">Place or area</label><input class="field" id="location" list="location-suggestions" maxlength="100" placeholder="e.g. Library entrance, north parking area" autocomplete="off" required><datalist id="location-suggestions"></datalist><p class="item-meta">Use a broad public area. Do not enter a home address or personal contact details.</p></div>
           <div><label for="occurred">When?</label><input class="field" id="occurred" type="datetime-local" required></div>
-          <div class="span-2" id="clue-section">
-            <label id="clue-heading" for="clue-one">Hidden details only the true owner would know</label>
+          <fieldset class="span-2 clue-fieldset" id="clue-section" aria-describedby="clue-help">
+            <legend id="clue-heading">Hidden details only the true owner would know</legend>
             <p class="item-meta" id="clue-help" style="margin:0 0 9px">Add three details you can observe but do not reveal publicly. The owner will be asked to describe at least two correctly.</p>
             <div class="form-grid">
-              <input class="field" id="clue-one" maxlength="100" placeholder="Hidden detail 1">
-              <input class="field" id="clue-two" maxlength="100" placeholder="Hidden detail 2">
-              <input class="field span-2" id="clue-three" maxlength="100" placeholder="Hidden detail 3">
+              <div><label class="sr-only" for="clue-one">Hidden detail 1</label><input class="field" id="clue-one" maxlength="100" placeholder="Hidden detail 1" autocomplete="off"></div>
+              <div><label class="sr-only" for="clue-two">Hidden detail 2</label><input class="field" id="clue-two" maxlength="100" placeholder="Hidden detail 2" autocomplete="off"></div>
+              <div class="span-2"><label class="sr-only" for="clue-three">Hidden detail 3</label><input class="field" id="clue-three" maxlength="100" placeholder="Hidden detail 3" autocomplete="off"></div>
             </div>
-          </div>
-          <div class="span-2"><label for="photo">Item photo (optional)</label><input class="field" id="photo" type="file" accept="image/*"><p class="form-note" style="margin:7px 0 10px">Choose an existing image from your gallery or browse files. Taking a new photo is optional.</p><label class="consent-line"><input type="checkbox" id="photo-consent"> I agree to store this photo privately for this report.</label><label class="consent-line"><input type="checkbox" id="photo-ai-consent"> Optional: I agree to send this photo to Gemini to describe the visible item. Sensitive categories are never sent.</label></div>
+          </fieldset>
+          <div class="span-2"><label for="photo">Item photo (optional)</label><input class="field" id="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-help"><p class="item-meta" id="photo-help" style="margin:6px 0 0">JPG, PNG or WebP, up to 5 MB.</p><label class="consent-line"><input type="checkbox" id="photo-consent"> I agree to store this photo privately for this report.</label><label class="consent-line"><input type="checkbox" id="photo-ai-consent"> Optional: I agree to send this photo to Gemini to describe the visible item.</label><label class="consent-line"><input type="checkbox" id="photo-ai-safe"> I confirm this photo does not show an identity document, payment card, ID number or other private personal information.</label><p class="item-meta">Gemini is not used unless both optional boxes are ticked and a known non-sensitive category is selected. Photos stay private if AI is skipped.</p><p class="item-meta" id="photo-status" role="status" aria-live="polite" style="margin:6px 0 0"></p><div id="photo-preview-wrap" hidden style="margin-top:10px"><img id="photo-preview" alt="Preview of your selected report photo" style="display:block;max-width:100%;max-height:190px;object-fit:contain;border-radius:12px"><button class="btn btn-line" type="button" id="remove-photo" style="margin-top:8px">Remove photo</button></div></div>
           <div class="span-2">
-            <button class="btn btn-dark" style="width:100%" type="submit" id="submit-report">Submit report ↗</button>
-            <p class="form-note" style="margin:11px 0 0">Sign in is required to submit a report. Private clues are never shown in public listings.</p>
+            <button class="btn btn-dark" style="width:100%" type="submit" id="submit-report">Submit report <span aria-hidden="true">↗</span></button>
+            <p class="form-note" id="report-form-note" style="margin:11px 0 0">Sign in is required to submit a report. Private clues are never shown in public listings. Never include names, phone numbers, email addresses, ID numbers or home addresses.</p>
+            <div class="ops-note" style="margin-top:12px;padding:12px;background:#f5f8f1;border-radius:10px;font-size:11px;line-height:1.6"><strong>How your data is used:</strong> report details help find possible matches. Photos are optional and stored privately. Gemini is used only if you separately opt in, confirm the image has no IDs/payment cards/private details, and choose a known non-sensitive category. Sensitive and unclear items are not sent. You can choose no AI and still submit a report. <a href="/privacy.html">Read the draft privacy notice</a>.</div>
           </div>
         </div>
       </form>
