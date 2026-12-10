@@ -1,253 +1,431 @@
-const API = '/api';
-const $ = id => document.getElementById(id);
+(function homePage() {
+  'use strict';
 
-function toast(message) {
-  $('toast').textContent = message;
-  $('toast').classList.add('show');
-  setTimeout(() => $('toast').classList.remove('show'), 4200);
-}
-function escapeHTML(value) {
-  return String(value ?? '').replace(/[&<>"']/g, char => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  })[char]);
-}
-function updateClueFields() {
-  const found = $('report-type').value === 'found';
-  $('clue-heading').textContent = found
-    ? 'Hidden details only the true owner would know'
-    : 'Optional extra context (not used to verify ownership)';
-  $('clue-help').textContent = found
-    ? 'Add three details you can observe but do not reveal publicly. The owner must describe at least two correctly.'
-    : 'You can leave these blank. Ownership checks use the finder’s hidden details, not clues written on a lost report.';
-  ['clue-one', 'clue-two', 'clue-three'].forEach(id => {
-    $(id).required = found;
-    $(id).placeholder = found ? 'Hidden detail ' + (id.slice(-1)) : 'Optional context';
-  });
-  $('clue-section').hidden = false;
-}
-function openReport(type) {
-  $('report-type').value = type;
-  $('modal-title').textContent = type === 'lost' ? 'Report a lost item' : 'Report a found item';
-  updateClueFields();
-  $('report-modal').classList.add('open');
-  document.body.style.overflow = 'hidden';
-}
-function closeReport() {
-  $('report-modal').classList.remove('open');
-  document.body.style.overflow = '';
-}
-$('report-type').addEventListener('change', event => {
-  $('modal-title').textContent = event.target.value === 'lost' ? 'Report a lost item' : 'Report a found item';
-  updateClueFields();
-});
-$('report-modal').addEventListener('click', event => {
-  if (event.target.id === 'report-modal') closeReport();
-});
+  const { byId: $, escapeHTML, toast, api, createModal, setBusy, currentUser } = window.ReunioUI;
+  const modal = createModal('report-modal');
+  const CLUE_IDS = ['clue-one', 'clue-two', 'clue-three'];
+  const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+  const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+  const SUBMIT_LABEL = 'Submit report <span aria-hidden="true">↗</span>';
+  let photoPreviewUrl = null;
 
-async function loadReports() {
-  try {
-    const params = new URLSearchParams();
-    if ($('filter-category').value) params.set('category', $('filter-category').value);
-    if ($('filter-location').value) params.set('location', $('filter-location').value);
-    const query = params.toString();
-    const response = await fetch(API + '/reports' + (query ? '?' + query : ''));
-    if (!response.ok) throw new Error('Could not load reports');
-    const { reports } = await response.json();
-    if (!reports.length) {
-      $('listing-grid').innerHTML = '<article class="card item-card"><div class="item-body"><span class="pill">NO MATCHING FINDS</span><h3>No items in this view.</h3><div class="item-meta">Try another category or place.</div></div></article>';
-      $('listing-note').textContent = 'Filters apply to public found-item details only.';
-      return;
-    }
-    $('listing-grid').innerHTML = reports.map((item, index) => `
-      <article class="card item-card">
-        <div class="item-visual">${item.thumbnail_url ? `<img src="${escapeHTML(item.thumbnail_url)}" alt="Blurred item thumbnail" loading="lazy">` : itemIcon(item.category)}</div>
-        <div class="item-body">
-          <span class="pill">${escapeHTML(item.category)}</span>
-          <h3>${escapeHTML(item.title)}</h3>
-          <div class="item-meta">${escapeHTML(item.location_name)} · ${new Date(item.item_date || item.created_at).toLocaleDateString()}</div>
-          <button class="btn btn-line item-action" type="button" data-mine-index="${index}">This might be mine ↗</button>
-        </div>
-      </article>`).join('');
-    document.querySelectorAll('[data-mine-index]').forEach(button => {
-      button.addEventListener('click', () => prefillLostReport(reports[Number(button.dataset.mineIndex)]));
-    });
-    $('listing-note').textContent = 'Live found-item reports. Private clues and full-resolution photos stay hidden.';
-  } catch (error) {
-    $('listing-note').textContent = 'Live listings are temporarily unavailable.';
+  function localDateOffsetIso(value) {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? '' : date.toISOString();
   }
-}
-function applyLostPrefill(data) {
-  openReport('lost');
-  $('category').value = data.category || '';
-  $('title').value = data.title || '';
-  $('description').value = data.description || '';
-  $('location').value = data.location_name || '';
-  $('occurred').value = '';
-  toast('Review the suggested item details and add when you lost it.');
-}
-async function prefillLostReport(item) {
-  const data = {
-    category: item.category,
-    title: item.title,
-    location_name: item.location_name,
-    description: 'Possible match: ' + item.title + ' was reported at ' + item.location_name + '. Please confirm the details and add anything unique to your item.'
-  };
-  const session = await window.hatchable.auth.getSession();
-  if (!session?.user) {
-    sessionStorage.setItem('lostReportPrefill', JSON.stringify(data));
-    location.href = '/login?next=' + encodeURIComponent('/');
-    return;
+
+  function revokePhotoPreview() {
+    if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
+    photoPreviewUrl = null;
+    $('photo-preview').removeAttribute('src');
+    $('photo-preview-wrap').hidden = true;
   }
-  applyLostPrefill(data);
-}
-async function restoreLostPrefill() {
-  try {
-    const raw = sessionStorage.getItem('lostReportPrefill');
-    if (!raw) return;
-    sessionStorage.removeItem('lostReportPrefill');
-    const session = await window.hatchable.auth.getSession();
-    if (session?.user) applyLostPrefill(JSON.parse(raw));
-  } catch (error) { /* Ignore malformed or unavailable session storage. */ }
-}
-function compressThumbnail(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = reject;
-    reader.onload = () => {
-      const image = new Image();
-      image.onerror = reject;
-      image.onload = () => {
-        const scale = Math.min(1, 420 / Math.max(image.width, image.height));
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(image.width * scale));
-        canvas.height = Math.max(1, Math.round(image.height * scale));
-        const context = canvas.getContext('2d');
-        context.filter = 'blur(2.8px)';
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        context.filter = 'none';
-        resolve(canvas.toDataURL('image/jpeg', 0.48));
-      };
-      image.src = reader.result;
-    };
-    reader.readAsDataURL(file);
-  });
-}
-async function loadLocations() {
-  try {
-    const response = await fetch(API + '/locations');
-    if (!response.ok) throw new Error('Could not load saved places.');
-    const data = await response.json();
-    $('location-options').innerHTML = data.locations
-      .map(location => `<option value="${escapeHTML(location.name)}"></option>`).join('');
-    $('filter-location').innerHTML = '<option value="">All locations</option>' +
-      data.locations.map(location => `<option value="${escapeHTML(location.name)}">${escapeHTML(location.name)}</option>`).join('');
-  } catch (error) {
-    $('location-options').innerHTML = '';
-    toast('Saved place suggestions are unavailable. You can still type a place or area.');
+
+  function updatePhotoPreview() {
+    revokePhotoPreview();
+    const file = $('photo').files[0];
+    if (!file) return;
+    photoPreviewUrl = URL.createObjectURL(file);
+    $('photo-preview').src = photoPreviewUrl;
+    $('photo-preview-wrap').hidden = false;
   }
-}
-function itemIcon(category) {
-  return ({
+  const ITEM_ICONS = {
     Phone: '📱', Laptop: '💻', Headphones: '🎧', 'Water Bottle': '🧴',
     'Book / Notebook': '📓', Keys: '🔑', 'Wallet / Purse': '👛',
     'Bag / Backpack': '🎒', 'ID Card': '🪪', Watch: '⌚'
-  })[category] || '✳';
-}
-async function refreshStats() {
-  try {
-    const response = await fetch(API + '/stats');
-    if (!response.ok) return;
-    const stats = await response.json();
-    $('stat-recovered').textContent = stats.recovered;
-    $('stat-active').textContent = stats.active;
-    $('stat-rate').textContent = stats.recovery_rate + '%';
-  } catch (error) { /* Keep neutral placeholders when stats are unavailable. */ }
-}
-function compressImage(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = reject;
-    reader.onload = () => {
-      const image = new Image();
-      image.onerror = reject;
-      image.onload = () => {
-        const scale = Math.min(1, 1400 / Math.max(image.width, image.height));
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(image.width * scale);
-        canvas.height = Math.round(image.height * scale);
-        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.78));
-      };
-      image.src = reader.result;
-    };
-    reader.readAsDataURL(file);
-  });
-}
+  };
 
-$('report-form').addEventListener('submit', async event => {
-  event.preventDefault();
-  const button = $('submit-report');
-  button.disabled = true;
-  button.textContent = 'Submitting report…';
-  try {
-    const session = await window.hatchable.auth.getSession();
-    if (!session?.user) {
-      location.href = '/login?next=' + encodeURIComponent('/');
+  const isFoundReport = () => $('report-type').value === 'found';
+  const modalTitle = type => (type === 'lost' ? 'Report a lost item' : 'Report a found item');
+
+  function updateClueFields() {
+    const found = isFoundReport();
+    $('clue-heading').textContent = found
+      ? 'Hidden details only the true owner would know (required)'
+      : 'Optional extra context (not used to verify ownership)';
+    $('clue-help').textContent = found
+      ? 'Add three details you can observe but do not reveal publicly. The owner must describe at least two correctly.'
+      : 'You can leave these blank. Ownership checks use the finder’s hidden details, not clues written on a lost report.';
+    CLUE_IDS.forEach((id, index) => {
+      $(id).required = found;
+      $(id).placeholder = found ? 'Hidden detail ' + (index + 1) : 'Optional context';
+    });
+  }
+
+  function openReport(type) {
+    $('report-type').value = type;
+    $('modal-title').textContent = modalTitle(type);
+    updateClueFields();
+    modal.open();
+  }
+
+  function itemIcon(category) {
+    return `<span class="item-icon" aria-hidden="true">${ITEM_ICONS[category] || '✳'}</span>`;
+  }
+
+  function renderReportCard(item, index) {
+    const date = new Date(item.item_date || item.created_at).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' });
+    const visual = item.thumbnail_url
+      ? `<img src="${escapeHTML(item.thumbnail_url)}" alt="Blurred photo of the found ${escapeHTML(item.category)}" loading="lazy" width="420" height="315">`
+      : itemIcon(item.category);
+    return `
+      <article class="card item-card">
+        <div class="item-visual">${visual}</div>
+        <div class="item-body">
+          <span class="pill">${escapeHTML(item.category)}</span>
+          <h3>${escapeHTML(item.title)}</h3>
+          <div class="item-meta">${escapeHTML(item.location_name)} · <time datetime="${escapeHTML(item.item_date || '')}">${escapeHTML(date)}</time></div>
+          <div class="match-response-actions"><button class="btn btn-line item-action" type="button" data-mine-index="${index}" aria-label="This might be mine: ${escapeHTML(item.title)}">This might be mine <span aria-hidden="true">↗</span></button><button class="btn btn-line" type="button" data-flag-index="${index}" aria-label="Report this listing">Report listing</button></div>
+        </div>
+      </article>`;
+  }
+
+  const EMPTY_LISTING = '<article class="card item-card"><div class="item-body"><span class="pill">NO MATCHING FINDS</span><h3>No items in this view.</h3><div class="item-meta">Try another category or area.</div></div></article>';
+
+  let listedReports = [];
+  async function loadReports() {
+    const grid = $('listing-grid');
+    setBusy(grid, true);
+    try {
+      const params = new URLSearchParams();
+      if ($('filter-category').value) params.set('category', $('filter-category').value);
+      if ($('filter-location').value) params.set('location', $('filter-location').value);
+      const query = params.toString();
+      const { reports, sensitive_counts: sensitiveCounts = [] } = await api('reports' + (query ? '?' + query : ''));
+      listedReports = reports;
+      grid.innerHTML = reports.length ? reports.map(renderReportCard).join('') : EMPTY_LISTING;
+      const privateCountNote = sensitiveCounts.length
+        ? ' ' + sensitiveCounts.map(item => Number(item.item_count) + ' ' + escapeHTML(item.category) + (Number(item.item_count) === 1 ? ' reported privately' : ' reported privately')).join(' · ') + '. Sign in to review your own reports or contact the Reunio project support queue.'
+        : '';
+      $('listing-note').textContent = reports.length
+        ? `${reports.length} found item${reports.length === 1 ? '' : 's'} shown. Private clues and full-resolution photos stay hidden.` + privateCountNote
+        : 'Filters apply to public found-item details only.' + privateCountNote;
+    } catch {
+      $('listing-note').textContent = 'Live listings are temporarily unavailable.';
+    } finally {
+      setBusy(grid, false);
+    }
+  }
+
+  function applyLostPrefill(data) {
+    openReport('lost');
+    $('category').value = data.category || '';
+    $('title').value = data.title || '';
+    $('description').value = data.description || '';
+    $('location').value = data.location_name || '';
+    $('occurred').value = '';
+    toast('Review the suggested item details and add when you lost it.');
+  }
+
+  function redirectToLogin() {
+    location.href = '/login?next=' + encodeURIComponent('/');
+  }
+
+  async function prefillLostReport(item) {
+    const data = {
+      category: item.category,
+      title: item.title,
+      location_name: item.location_name,
+      description: 'Possible match: ' + item.title + ' was reported at ' + item.location_name + '. Please confirm the details and add anything unique to your item.'
+    };
+    if (!await currentUser()) {
+      sessionStorage.setItem('lostReportPrefill', JSON.stringify(data));
+      redirectToLogin();
       return;
     }
+    applyLostPrefill(data);
+  }
+
+  async function restoreLostPrefill() {
+    try {
+      if (!await currentUser()) return;
+      const raw = sessionStorage.getItem('lostReportPrefill');
+      if (raw) {
+        sessionStorage.removeItem('lostReportPrefill');
+        applyLostPrefill(JSON.parse(raw));
+      }
+      const flagId = sessionStorage.getItem('reunioFlagTarget');
+      if (flagId) {
+        sessionStorage.removeItem('reunioFlagTarget');
+        const note = prompt('Tell the project administrators why this listing should be reviewed (optional):');
+        if (note !== null) {
+          const result = await api('flags', {
+            method: 'POST',
+            body: JSON.stringify({ target_type: 'report', target_id: String(flagId), reason: 'other', note })
+          });
+          toast(result.message);
+        }
+      }
+    } catch (error) {
+      toast(error.message || 'The saved action could not be completed.');
+    }
+  }
+
+  async function flagPublicListing(item) {
+    if (!await currentUser()) {
+      sessionStorage.setItem('reunioFlagTarget', String(item.id));
+      redirectToLogin();
+      return;
+    }
+    const note = prompt('Tell the project administrators why this listing should be reviewed (optional):');
+    if (note === null) return;
+    const result = await api('flags', {
+      method: 'POST',
+      body: JSON.stringify({ target_type: 'report', target_id: String(item.id), reason: 'other', note })
+    });
+    toast(result.message);
+  }
+
+  /** Resizes (and optionally blurs) an image file into a JPEG data URL. */
+  function resizeImage(file, maxDimension, quality, blur = 0) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = reject;
+      reader.onload = () => {
+        const image = new Image();
+        image.onerror = reject;
+        image.onload = () => {
+          const scale = Math.min(1, maxDimension / Math.max(image.width, image.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(image.width * scale));
+          canvas.height = Math.max(1, Math.round(image.height * scale));
+          const context = canvas.getContext('2d');
+          if (blur) context.filter = `blur(${blur}px)`;
+          context.drawImage(image, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        image.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  /**
+   * Image intelligence: once the user has a photo and has agreed to AI, Gemini describes it
+   * and we fill in any fields the user has left empty. Nothing is overwritten.
+   */
+  async function identifyPhoto() {
+    const photo = $('photo').files[0];
+    const status = $('photo-status');
+    if (!photo || !$('photo-ai-consent').checked || !PHOTO_TYPES.includes(photo.type) || photo.size > PHOTO_MAX_BYTES) return;
+    if (!$('photo-consent').checked) {
+      status.textContent = 'Tick private photo storage consent before optional Gemini identification.';
+      return;
+    }
+    if (!$('photo-ai-safe').checked) {
+      status.textContent = 'To use Gemini, confirm this photo contains no ID, payment card, document or private personal information. The photo can still be stored privately without AI.';
+      return;
+    }
+    if (!$('category').value || $('category').value === 'Other') {
+      status.textContent = 'Choose a known non-sensitive category first. Photos in an unclear category are stored privately but not sent to Gemini.';
+      return;
+    }
+    if (!await currentUser()) return;
+    try {
+      const policy = await api('terms/status');
+      if (!policy.accepted) {
+        status.textContent = 'Please accept the current Reunio Terms and Privacy notice before using photo identification. Redirecting you to the acceptance step…';
+        location.href = '/login?next=' + encodeURIComponent('/');
+        return;
+      }
+      status.textContent = 'Recognising your photo…';
+      const result = await api('identify', {
+        method: 'POST',
+        body: JSON.stringify({
+          photo_data: await resizeImage(photo, 1024, 0.8),
+          photo_consent: true,
+          photo_ai_consent: true,
+          photo_ai_safe: true,
+          category: $('category').value,
+          title: $('title').value,
+          description: $('description').value
+        })
+      });
+      const { item, suggested_category: category } = result;
+      const productIdentity = [item.brand, item.model]
+        .filter(Boolean)
+        .filter(value => !String(item.item_name || '').toLowerCase().includes(String(value).toLowerCase()));
+      const suggestedTitle = [item.item_name, ...productIdentity].filter(Boolean).join(' — ');
+      const detailLines = [
+        item.visual_description,
+        item.brand ? 'Brand: ' + item.brand : '',
+        item.model ? 'Model: ' + item.model : '',
+        Array.isArray(item.visible_details) && item.visible_details.length
+          ? 'Visible details: ' + item.visible_details.join(', ')
+          : ''
+      ].filter(Boolean);
+      if (!$('title').value.trim()) $('title').value = suggestedTitle.slice(0, 100);
+      if (!$('category').value && category) $('category').value = category;
+      if (!$('description').value.trim()) $('description').value = detailLines.join(' ').slice(0, 1000);
+      const identityLabel = [item.brand, item.model].filter(Boolean).join(' ');
+      status.textContent = `Recognised: ${item.item_name}${identityLabel ? ' (' + identityLabel + ')' : ''}. We filled in the empty fields; please check them.`;
+    } catch (error) {
+      status.textContent = error?.message || 'We could not recognise this photo. You can still describe the item yourself.';
+      if (error?.status === 428) {
+        status.textContent = 'Please accept the current Reunio Terms and Privacy notice before using photo identification.';
+      }
+    }
+  }
+
+  function fillLocationSelect(select, placeholder, locations) {
+    select.innerHTML = `<option value="">${escapeHTML(placeholder)}</option>` +
+      locations.map(location => `<option value="${escapeHTML(location.name)}">${escapeHTML(location.name)}</option>`).join('');
+  }
+
+  async function loadLocations() {
+    try {
+      const { locations } = await api('locations');
+      $('location-suggestions').innerHTML = locations
+        .map(location => `<option value="${escapeHTML(location.name)}"></option>`).join('');
+      fillLocationSelect($('filter-location'), 'All areas', locations);
+    } catch {
+      $('location').placeholder = 'Enter a place or area';
+      $('location-suggestions').replaceChildren();
+      toast('Saved area suggestions could not be loaded. You can still enter a place manually.');
+    }
+  }
+
+  async function refreshStats() {
+    try {
+      const stats = await api('stats');
+      $('stat-recovered').textContent = stats.recovered;
+      $('stat-active').textContent = stats.active;
+      $('stat-rate').textContent = stats.recovery_rate + '%';
+    } catch {
+      // Keep neutral placeholders when stats are unavailable.
+    }
+  }
+
+  async function buildReport() {
     const report = {
       type: $('report-type').value,
       category: $('category').value,
       title: $('title').value.trim(),
       description: $('description').value.trim(),
       location_name: $('location').value,
-      occurred_at: new Date($('occurred').value).toISOString(),
-      private_clues: ['clue-one', 'clue-two', 'clue-three'].map(id => $(id).value.trim())
+      occurred_at: localDateOffsetIso($('occurred').value),
+      private_clues: CLUE_IDS.map(id => $(id).value.trim())
     };
+    if (!isFoundReport() && report.private_clues.every(clue => !clue)) report.private_clues = [];
     const photo = $('photo').files[0];
     if (photo) {
       if (!$('photo-consent').checked) throw new Error('Please agree to private photo storage before uploading.');
+      if (photo.size > PHOTO_MAX_BYTES) throw new Error('Choose an image smaller than 5 MB.');
+      if (!PHOTO_TYPES.includes(photo.type)) throw new Error('Use a JPG, PNG or WebP image.');
       report.photo_consent = true;
       report.photo_ai_consent = $('photo-ai-consent').checked;
-      if (photo.size > 5 * 1024 * 1024) throw new Error('Choose an image smaller than 5 MB.');
-      if (!['image/jpeg', 'image/png', 'image/webp'].includes(photo.type)) throw new Error('Use a JPG, PNG or WebP image.');
-      report.photo_data = await compressImage(photo);
-      report.photo_thumb_data = await compressThumbnail(photo);
+      report.photo_ai_safe = $('photo-ai-safe').checked;
+      report.photo_data = await resizeImage(photo, 1400, 0.78);
+      report.photo_thumb_data = await resizeImage(photo, 420, 0.48, 2.8);
     }
-    button.textContent = photo ? 'Identifying photo & matching…' : 'Finding possible matches…';
-    const response = await fetch(API + '/reports', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(report)
-    });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || 'Could not submit report.');
-    closeReport();
-    event.target.reset();
-    updateClueFields();
-    let message = `Report #${result.report.id} saved. ${result.matches_found} possible match(es) found.`;
-    if (result.vision_status === 'identified') message += ' Photo ID: ' + result.vision_message;
-    if (result.vision_status === 'needs_ai_setup') message += ' Connect the Google AI provider in Hatchable Setup to enable photo recognition.';
-    if (result.vision_status === 'unavailable') message += ' Photo saved; image recognition is temporarily unavailable.';
-    toast(message);
-    loadReports();
-    refreshStats();
-  } catch (error) {
-    toast(error.message || 'Something went wrong.');
-  } finally {
-    button.disabled = false;
-    button.textContent = 'Submit report ↗';
+    return { report, hasPhoto: Boolean(photo) };
   }
-});
 
-$('filter-category').addEventListener('change', loadReports);
-$('filter-location').addEventListener('change', loadReports);
-$('clear-filters').addEventListener('click', () => {
-  $('filter-category').value = '';
-  $('filter-location').value = '';
+  function successMessage(result) {
+    let message = `Report #${result.report.id} saved. We'll notify you when a possible match is found.`;
+    if (result.vision_status === 'identified') message += ' Photo ID: ' + result.vision_message;
+    else if (result.vision_message && result.vision_status !== 'skipped_no_ai_consent') message += ' ' + result.vision_message;
+    return message;
+  }
+
+  async function submitReport(event) {
+    event.preventDefault();
+    const form = event.target;
+    const button = $('submit-report');
+    button.disabled = true;
+    form.setAttribute('aria-busy', 'true');
+    button.textContent = 'Submitting report…';
+    try {
+      if (!await currentUser()) {
+        redirectToLogin();
+        return;
+      }
+      const policy = await api('terms/status');
+      if (!policy.accepted) {
+        toast('Please accept the current Terms and Privacy notice before submitting a report.');
+        redirectToLogin();
+        return;
+      }
+      const { report, hasPhoto } = await buildReport();
+      button.textContent = hasPhoto ? 'Identifying photo & saving…' : 'Saving your report…';
+      let result;
+      try {
+        result = await api('reports', { method: 'POST', body: JSON.stringify(report) });
+      } catch (error) {
+        if (error.status !== 409 || !error.data?.duplicate) throw error;
+        const duplicate = error.data.duplicate;
+        const proceed = confirm('You already have a similar report nearby in time and location: ' + duplicate.title + '. Do you still want to submit a separate report?');
+        if (!proceed) {
+          toast('No report submitted. Your existing report is unchanged.');
+          return;
+        }
+        report.duplicate_confirmed = true;
+        result = await api('reports', { method: 'POST', body: JSON.stringify(report) });
+      }
+      modal.close();
+      form.reset();
+      revokePhotoPreview();
+      $('photo-status').textContent = '';
+      updateClueFields();
+      toast(successMessage(result), 7000);
+      loadReports();
+      refreshStats();
+    } catch (error) {
+      toast(error.message || 'Something went wrong.');
+    } finally {
+      button.disabled = false;
+      form.removeAttribute('aria-busy');
+      button.innerHTML = SUBMIT_LABEL;
+    }
+  }
+
+  document.querySelectorAll('[data-open-report]').forEach(button => {
+    button.addEventListener('click', () => openReport(button.dataset.openReport));
+  });
+  $('listing-grid').addEventListener('click', event => {
+    const mineButton = event.target.closest('[data-mine-index]');
+    if (mineButton) {
+      prefillLostReport(listedReports[Number(mineButton.dataset.mineIndex)]);
+      return;
+    }
+    const flagButton = event.target.closest('[data-flag-index]');
+    if (flagButton) {
+      flagPublicListing(listedReports[Number(flagButton.dataset.flagIndex)]).catch(error => toast(error.message));
+    }
+  });
+  $('report-type').addEventListener('change', event => {
+    $('modal-title').textContent = modalTitle(event.target.value);
+    updateClueFields();
+  });
+  $('report-form').addEventListener('submit', submitReport);
+  $('photo').addEventListener('change', () => {
+    updatePhotoPreview();
+    identifyPhoto();
+  });
+  $('remove-photo').addEventListener('click', () => {
+    $('photo').value = '';
+    revokePhotoPreview();
+    $('photo-status').textContent = 'Photo removed. The report will be saved without an image.';
+  });
+  $('photo-consent').addEventListener('change', identifyPhoto);
+  $('photo-ai-consent').addEventListener('change', identifyPhoto);
+  $('photo-ai-safe').addEventListener('change', identifyPhoto);
+  $('category').addEventListener('change', identifyPhoto);
+  $('refresh-listings').addEventListener('click', loadReports);
+  $('filter-category').addEventListener('change', loadReports);
+  $('filter-location').addEventListener('change', loadReports);
+  $('clear-filters').addEventListener('click', () => {
+    $('filter-category').value = '';
+    $('filter-location').value = '';
+    loadReports();
+  });
+
+  updateClueFields();
   loadReports();
-});
-updateClueFields();
-loadReports();
-loadLocations().then(restoreLostPrefill);
-refreshStats();
+  loadLocations().then(restoreLostPrefill);
+  refreshStats();
+  if (sessionStorage.getItem('reunioDataDeleted') === '1') {
+    sessionStorage.removeItem('reunioDataDeleted');
+    toast('Your Reunio app data was deleted. Your Hatchable sign-in identity remains with the project owner.');
+  }
+})();
