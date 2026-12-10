@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://the-lost-found-xkve.hatchable.site/api/:path*"
+    }
+  ]
+}
