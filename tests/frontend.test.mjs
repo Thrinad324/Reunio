@@ -134,3 +134,8 @@ test('ui.js sends JSON with same-origin credentials (required by the CSRF guard)
   assert.equal(seen.options.credentials, 'same-origin');
   assert.equal(seen.options.headers['Content-Type'], 'application/json');
 });
+
+test('the hidden attribute always wins over component display styles', () => {
+  // Regression: .btn{display:inline-flex} made <button hidden> ("Use another email") visible.
+  assert.match(read('theme.css'), /\[hidden\]\{display:none!important\}/);
+});
