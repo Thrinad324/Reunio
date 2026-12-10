@@ -36,13 +36,13 @@
       <div class="hero-copy">
         <div class="eyebrow">COMMUNITY LOST & FOUND · A SMARTER WAY HOME</div>
         <h1 class="display">Lost something?<br><em>Let's bring it</em><br>back to you.</h1>
-        <p>One clear report can start a reunion. Share what went missing, help return something you found, and let the details connect the dots.</p>
+        <p>One clear report can start a reunion. Snap a photo and our AI detective names the item, its brand and colour for you, then matches it against every report in the community.</p>
         <div class="hero-actions">
           <button class="btn btn-dark" type="button" data-open-report="lost">I lost something <span aria-hidden="true">↗</span></button>
           <button class="btn btn-lime" type="button" data-open-report="found">I found something <span aria-hidden="true">↗</span></button>
         </div>
         <div class="trust-row" role="list" aria-label="What Reunio offers">
-          <span role="listitem">Private ownership checks</span><span role="listitem">Photo-assisted matching</span><span role="listitem">Secure handoff</span>
+          <span role="listitem">AI photo identification</span><span role="listitem">Private ownership checks</span><span role="listitem">Secure one-time handoff</span>
         </div>
         <div class="stats" role="group" aria-label="Live community recovery statistics" aria-live="polite">
           <div class="stat"><strong id="stat-recovered">—</strong><span>ITEMS REUNITED</span></div>
@@ -54,7 +54,7 @@
         <div class="hero-art-top"><span>THE LOST & FOUND DETECTIVE DESK</span><span class="hero-status">READY TO HELP</span></div>
         <div class="hero-orbit"></div>
         <div class="hero-item" aria-hidden="true"><span>🎒</span></div>
-        <div class="hero-float float-left"><span class="mini-label">01 / PHOTO</span><strong>Visual details</strong><small>Colour · shape · category</small></div>
+        <div class="hero-float float-left"><span class="mini-label">01 / PHOTO</span><strong>Visual details</strong><small>Item · brand · colour</small></div>
         <div class="hero-float float-right"><span class="mini-label">02 / OWNERSHIP</span><strong>Private clues</strong><small>Only the true owner can confirm</small></div>
         <div class="hero-caption"><span>LESS SEARCHING. MORE REUNITING.</span><strong>Every clue has a place.</strong></div>
       </div>
@@ -67,7 +67,7 @@
           <div>
             <div class="eyebrow">01 / OWNER</div>
             <h3>Something's missing.</h3>
-            <p>Tell us what went missing. We'll look for a promising match.</p>
+            <p>Tell us what went missing. We'll look for a promising match and notify you the moment one appears.</p>
             <button class="btn btn-line" type="button" data-open-report="lost">Report a lost item <span aria-hidden="true">↗</span></button>
           </div>
           <span class="action-icon" aria-hidden="true">⌕</span>
@@ -76,7 +76,7 @@
           <div>
             <div class="eyebrow">02 / FINDER</div>
             <h3>Found a little something?</h3>
-            <p>Keep it safe and add the details that only its owner would know.</p>
+            <p>Snap a photo, keep it safe, and add the details that only its owner would know.</p>
             <button class="btn btn-lime" type="button" data-open-report="found">Report a found item <span aria-hidden="true">↗</span></button>
           </div>
           <span class="action-icon" style="background:#ffe2d6" aria-hidden="true">✳</span>
@@ -91,9 +91,9 @@
           <p>Simple for the community. Thoughtful about privacy. Clear at every step of the handoff.</p>
         </div>
         <div class="steps">
-          <article class="card step"><span class="step-no">01 — REPORT</span><h3>Tell us the story.</h3><p>Add an item name, category, place or area and date. A photo can help us spot visual similarities.</p></article>
-          <article class="card step"><span class="step-no">02 — MATCH</span><h3>Let the clues connect.</h3><p>Item details, visual descriptions, location and timing help surface possible matches.</p></article>
-          <article class="card step"><span class="step-no">03 — RECOVER</span><h3>Make the reunion.</h3><p>The owner confirms hidden details, hands the finder a one-time token when they meet, and confirms receipt.</p></article>
+          <article class="card step"><span class="step-no">01 — REPORT</span><h3>Snap and tell the story.</h3><p>Add a photo and Gemini identifies the item, category, brand and colour. Confirm the place and date and you are done.</p></article>
+          <article class="card step"><span class="step-no">02 — MATCH</span><h3>Let the clues connect.</h3><p>A matching agent compares photos, descriptions, place and timing; a reviewer agent double-checks borderline pairs.</p></article>
+          <article class="card step"><span class="step-no">03 — RECOVER</span><h3>Make the reunion.</h3><p>The owner answers hidden questions, hands the finder a one-time token when they meet, and confirms receipt.</p></article>
         </div>
       </div>
     </section>
@@ -148,15 +148,28 @@
             <select class="field" id="report-type" autofocus><option value="lost">Something I lost</option><option value="found">Something I found</option></select>
           </div>
           <div>
+            <label for="occurred">When?</label><input class="field" id="occurred" type="datetime-local" required>
+          </div>
+          <fieldset class="span-2 clue-fieldset photo-first" aria-describedby="photo-help">
+            <legend>Start with a photo <span class="pill">✨ AI fills the form</span></legend>
+            <label for="photo" class="sr-only">Item photo (optional)</label>
+            <input class="field" id="photo" type="file" accept="image/jpeg,image/png,image/webp">
+            <p class="item-meta" id="photo-help" style="margin:6px 0 0">Optional. JPG, PNG or WebP, up to 5 MB. Tick the boxes below and Gemini names the item, its category, brand and colour, and fills any empty fields.</p>
+            <label class="consent-line"><input type="checkbox" id="photo-consent"> I agree to store this photo privately for this report.</label>
+            <label class="consent-line"><input type="checkbox" id="photo-ai-consent"> Optional: I agree to send this photo to Gemini to describe the visible item.</label>
+            <label class="consent-line"><input type="checkbox" id="photo-ai-safe"> I confirm this photo does not show an identity document, payment card, ID number or other private personal information.</label>
+            <p class="item-meta" id="photo-status" role="status" aria-live="polite" style="margin:6px 0 0"></p>
+            <div id="photo-preview-wrap" hidden style="margin-top:10px"><img id="photo-preview" alt="Preview of your selected report photo" style="display:block;max-width:100%;max-height:190px;object-fit:contain;border-radius:12px"><button class="btn btn-line" type="button" id="remove-photo" style="margin-top:8px">Remove photo</button></div>
+          </fieldset>
+          <div>
             <label for="category">Category</label>
             <select class="field" id="category" required>
               <option value="">Choose category</option><option>ID Card</option><option>Phone</option><option>Laptop</option><option>Tablet</option><option>Headphones</option><option>Charger / Cable</option><option>Wallet / Purse</option><option>Keys</option><option>Bag / Backpack</option><option>Water Bottle</option><option>Book / Notebook</option><option>Calculator</option><option>Watch</option><option>Jewellery / Accessory</option><option>Clothing</option><option>Umbrella</option><option>Spectacles</option><option>Other</option>
             </select>
           </div>
+          <div><label for="location">Place or area</label><input class="field" id="location" list="location-suggestions" maxlength="100" placeholder="e.g. Library entrance" autocomplete="off" required aria-describedby="location-help"><datalist id="location-suggestions"></datalist><p class="item-meta" id="location-help">Use a broad public area. Never a home address or contact details.</p></div>
           <div class="span-2"><label for="title">Item name</label><input class="field" id="title" placeholder="e.g. Black Sony headphones" maxlength="100" required autocomplete="off"></div>
           <div class="span-2"><label for="description">Description and distinguishing details</label><textarea class="field" id="description" rows="3" maxlength="1000" placeholder="Colour, brand, marks, where you last saw it…"></textarea></div>
-          <div><label for="location">Place or area</label><input class="field" id="location" list="location-suggestions" maxlength="100" placeholder="e.g. Library entrance, north parking area" autocomplete="off" required><datalist id="location-suggestions"></datalist><p class="item-meta">Use a broad public area. Do not enter a home address or personal contact details.</p></div>
-          <div><label for="occurred">When?</label><input class="field" id="occurred" type="datetime-local" required></div>
           <fieldset class="span-2 clue-fieldset" id="clue-section" aria-describedby="clue-help">
             <legend id="clue-heading">Hidden details only the true owner would know</legend>
             <p class="item-meta" id="clue-help" style="margin:0 0 9px">Add three details you can observe but do not reveal publicly. The owner will be asked to describe at least two correctly.</p>
@@ -166,11 +179,10 @@
               <div class="span-2"><label class="sr-only" for="clue-three">Hidden detail 3</label><input class="field" id="clue-three" maxlength="100" placeholder="Hidden detail 3" autocomplete="off"></div>
             </div>
           </fieldset>
-          <div class="span-2"><label for="photo">Item photo (optional)</label><input class="field" id="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-help"><p class="item-meta" id="photo-help" style="margin:6px 0 0">JPG, PNG or WebP, up to 5 MB.</p><label class="consent-line"><input type="checkbox" id="photo-consent"> I agree to store this photo privately for this report.</label><label class="consent-line"><input type="checkbox" id="photo-ai-consent"> Optional: I agree to send this photo to Gemini to describe the visible item.</label><label class="consent-line"><input type="checkbox" id="photo-ai-safe"> I confirm this photo does not show an identity document, payment card, ID number or other private personal information.</label><p class="item-meta">Gemini is not used unless both optional boxes are ticked and a known non-sensitive category is selected. Photos stay private if AI is skipped.</p><p class="item-meta" id="photo-status" role="status" aria-live="polite" style="margin:6px 0 0"></p><div id="photo-preview-wrap" hidden style="margin-top:10px"><img id="photo-preview" alt="Preview of your selected report photo" style="display:block;max-width:100%;max-height:190px;object-fit:contain;border-radius:12px"><button class="btn btn-line" type="button" id="remove-photo" style="margin-top:8px">Remove photo</button></div></div>
           <div class="span-2">
             <button class="btn btn-dark" style="width:100%" type="submit" id="submit-report">Submit report <span aria-hidden="true">↗</span></button>
             <p class="form-note" id="report-form-note" style="margin:11px 0 0">Sign in is required to submit a report. Private clues are never shown in public listings. Never include names, phone numbers, email addresses, ID numbers or home addresses.</p>
-            <div class="ops-note" style="margin-top:12px;padding:12px;background:#f5f8f1;border-radius:10px;font-size:11px;line-height:1.6"><strong>How your data is used:</strong> report details help find possible matches. Photos are optional and stored privately. Gemini is used only if you separately opt in, confirm the image has no IDs/payment cards/private details, and choose a known non-sensitive category. Sensitive and unclear items are not sent. You can choose no AI and still submit a report. <a href="/privacy.html">Read the draft privacy notice</a>.</div>
+            <div class="ops-note" style="margin-top:12px;padding:12px;background:#f5f8f1;border-radius:10px;font-size:12px;line-height:1.6;color:#2b3a33"><strong>How your data is used:</strong> report details help find possible matches. Photos are optional and stored privately. Gemini is used only if you separately opt in and confirm the image has no IDs, payment cards or private details. Sensitive items (ID, wallet, payment cards) are never sent to AI. You can choose no AI and still submit a report. <a href="/privacy.html">Read the draft privacy notice</a>.</div>
           </div>
         </div>
       </form>

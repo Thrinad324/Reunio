@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Syntax check every server and browser script
+        run: for f in $(git ls-files 'api/*.js' 'lib/*.js' 'public/*.js'); do node --check "$f" || exit 1; done
+      - name: Run test suite
+        run: npm test
+      - name: Coverage report
+        if: matrix.node == 22
+        run: npm run test:coverage

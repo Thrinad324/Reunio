@@ -1,11 +1,12 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="utf-8"><meta name="referrer" content="strict-origin-when-cross-origin"><meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <meta name="theme-color" content="#f4f6f1">
   <title>Your dashboard · Reunio</title>
   <link rel="stylesheet" href="/theme.css">
+  <script defer src="/ui.js"></script>
   <script defer src="/dashboard.js"></script>
   <style>
     .dash-intro{display:flex;justify-content:space-between;align-items:end;gap:24px;padding:48px 0 28px}
@@ -45,56 +46,63 @@
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to main content</a>
   <header class="wrap topbar">
-    <a class="brand" href="/"><span class="brand-mark">⌕</span> Reunio</a>
-    <div class="top-actions"><a class="btn btn-line" href="/">Back home</a><button class="btn btn-dark" id="signout">Sign out</button></div>
+    <a class="brand" href="/" aria-label="Reunio home"><span class="brand-mark" aria-hidden="true">⌕</span> Reunio</a>
+    <nav class="top-actions" aria-label="Account"><a class="btn btn-line" href="/help.html">Help</a><a class="btn btn-line" href="/privacy.html">Privacy</a><a class="btn btn-line" href="/terms.html">Terms</a><a class="btn btn-line" href="/">Back to site</a><button class="btn btn-dark" type="button" id="signout">Sign out</button></nav>
   </header>
-  <main class="wrap">
+  <main class="wrap" id="main" tabindex="-1">
     <section class="dash-intro">
       <div><div class="eyebrow">YOUR PRIVATE CASE BOARD</div><h1 class="display">Your Reunio dashboard.</h1><p>Track your reports, review possible matches and finish the handoff.</p></div>
-      <a class="btn btn-lime" href="/">＋ Open a new case</a>
+      <a class="btn btn-lime" href="/"><span aria-hidden="true">＋</span> Open a new case</a>
     </section>
-    <section class="dash-stats" aria-label="Your account summary">
+    <section class="dash-stats" aria-label="Your account summary" aria-live="polite">
       <div class="dash-stat"><strong id="my-count">—</strong><span>YOUR REPORTS</span></div>
       <div class="dash-stat"><strong id="match-count">—</strong><span>POSSIBLE MATCHES</span></div>
       <div class="dash-stat"><strong id="karma-count">—</strong><span>KARMA POINTS</span></div>
     </section>
-    <section class="dash-panel notification-panel" style="margin-bottom:16px">
-      <div class="dash-panel-head"><div><div class="eyebrow">CASE UPDATES</div><h2>Notifications</h2></div><span class="pill" id="unread-count">0 new</span></div>
-      <div id="notifications" class="notification-list"><div class="dash-empty">Loading your updates…</div></div>
+    <section class="dash-panel notification-panel" style="margin-bottom:16px" aria-labelledby="notifications-heading">
+      <div class="dash-panel-head"><div><div class="eyebrow">CASE UPDATES</div><h2 id="notifications-heading">Notifications</h2></div><span class="pill" id="unread-count" aria-live="polite">0 new</span></div>
+      <div id="notifications" class="notification-list" aria-busy="true"><div class="dash-empty">Loading your updates…</div></div>
     </section>
     <div class="dash-grid">
-      <section class="dash-panel">
-        <div class="dash-panel-head"><div><div class="eyebrow">CASE ACTIVITY</div><h2>Your reports</h2></div><a class="btn btn-line" href="/">＋ Report</a></div>
-        <div id="reports" class="dash-list"><div class="dash-empty">Loading your case files…</div></div>
+      <section class="dash-panel" aria-labelledby="reports-heading">
+        <div class="dash-panel-head"><div><div class="eyebrow">CASE ACTIVITY</div><h2 id="reports-heading">Your reports</h2></div><a class="btn btn-line" href="/"><span aria-hidden="true">＋</span> Report</a></div>
+        <div id="reports" class="dash-list" aria-busy="true"><div class="dash-empty">Loading your case files…</div></div>
       </section>
-      <section class="dash-panel">
-        <div class="dash-panel-head"><div><div class="eyebrow">MATCH DESK</div><h2>Potential leads</h2></div><span class="pill">PRIVATE</span></div>
-        <div id="matches" class="dash-list"><div class="dash-empty">Looking for clues…</div></div>
+      <section class="dash-panel" aria-labelledby="matches-heading">
+        <div class="dash-panel-head"><div><div class="eyebrow">MATCH DESK</div><h2 id="matches-heading">Potential leads</h2></div><span class="pill">PRIVATE</span></div>
+        <div id="matches" class="dash-list" aria-busy="true"><div class="dash-empty">Looking for clues…</div></div>
       </section>
     </div>
-    <section class="karma-grid">
-      <article class="dash-panel"><div class="dash-panel-head"><div><div class="eyebrow">YOUR CONTRIBUTION</div><h2>Karma history</h2></div></div><div id="karma-history" class="karma-list"><div class="dash-empty">Loading karma…</div></div></article>
-      <article class="dash-panel"><div class="dash-panel-head"><div><div class="eyebrow">COMMUNITY HELPERS</div><h2>Top helpers</h2></div><span class="pill" id="karma-rank">Your rank —</span></div><div id="karma-leaderboard" class="karma-list"><div class="dash-empty">Loading leaderboard…</div></div></article>
+    <section class="karma-grid" aria-label="Karma">
+      <article class="dash-panel"><div class="dash-panel-head"><div><div class="eyebrow">YOUR CONTRIBUTION</div><h2 id="karma-history-heading">Karma history</h2></div></div><div id="karma-history" class="karma-list"><div class="dash-empty">Loading karma…</div></div></article>
+      <article class="dash-panel"><div class="dash-panel-head"><div><div class="eyebrow">COMMUNITY HELPERS</div><h2 id="karma-board-heading">Top helpers</h2></div><span class="pill" id="karma-rank">Your rank —</span></div><div id="karma-leaderboard" class="karma-list"><div class="dash-empty">Loading leaderboard…</div></div></article>
     </section>
-    <section class="handoff-panel">
-      <div><div class="eyebrow" style="color:#c7f36b">SECURE HANDOFF</div><h2>Close the case, together.</h2><p>If you're the finder, enter the one-time token after presenting it at the agreed return point. The owner confirms receipt before the case closes and finder karma is awarded.</p></div>
-      <form id="redeem-form"><input class="field" id="redeem-token" placeholder="Paste pickup token" autocomplete="off" required><button class="btn btn-lime">Redeem token ↗</button></form>
+    <section class="dash-panel" style="margin-top:16px" aria-labelledby="data-tools-heading">
+      <div class="dash-panel-head"><div><div class="eyebrow">YOUR INFORMATION</div><h2 id="data-tools-heading">Data tools</h2></div><span class="pill">PRIVATE</span></div>
+      <p class="item-meta">Download the Reunio data linked to your account, or permanently delete your Reunio app data. Deletion removes reports, private clues, photos, notifications, matches and karma records, and safely alerts the other participant where needed.</p>
+      <div class="match-response-actions"><button class="btn btn-line" type="button" id="download-my-data">Download my data</button><button class="btn btn-line" type="button" id="delete-my-data">Delete my Reunio data</button></div>
+      <p class="item-meta">This does not delete your Hatchable sign-in identity. To remove that platform account too, contact the Reunio project owner, who must delete it through Hatchable Console &gt; Users.</p>
+    </section>
+    <section class="handoff-panel" aria-labelledby="handoff-heading">
+      <div><div class="eyebrow" style="color:#c7f36b">SECURE HANDOFF</div><h2 id="handoff-heading">Close the case, together.</h2><p id="redeem-help">If you're the finder, enter the one-time token the owner gave you when you hand the item over. The owner then confirms receipt before the case closes and finder karma is awarded.</p></div>
+      <form id="redeem-form"><label class="sr-only" for="redeem-token">Pickup token</label><input class="field" id="redeem-token" placeholder="Paste pickup token" autocomplete="off" spellcheck="false" aria-describedby="redeem-help" required minlength="30" maxlength="200"><button class="btn btn-lime" type="submit">Redeem token <span aria-hidden="true">↗</span></button></form>
     </section>
   </main>
-  <footer class="footer"><div class="wrap footer-row"><a class="brand" href="/" style="color:white">⌕ Reunio</a><span class="footer-meta">Private by design. Reunited by community.</span></div></footer>
+  <footer class="footer"><div class="wrap footer-row"><a class="brand" href="/" style="color:white"><span aria-hidden="true">⌕</span> Reunio</a><nav class="footer-meta" aria-label="Footer"><a href="/help.html">Help</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></nav></div></footer>
   <div class="modal-backdrop" id="edit-report-modal" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
     <div class="modal">
-      <div class="modal-head"><div><div class="eyebrow">UPDATE CASE DETAILS</div><h2 id="edit-modal-title">Edit your report</h2></div><button class="btn btn-line" type="button" onclick="closeEditReport()" aria-label="Close">✕</button></div>
+      <div class="modal-head"><div><div class="eyebrow">UPDATE CASE DETAILS</div><h2 id="edit-modal-title">Edit your report</h2></div><button class="btn btn-line" type="button" data-close-modal aria-label="Close edit form"><span aria-hidden="true">✕</span></button></div>
       <form id="edit-report-form">
         <input type="hidden" id="edit-report-id">
         <div class="form-grid">
-          <div class="span-2"><label for="edit-title">Item name</label><input class="field" id="edit-title" maxlength="100" required></div>
+          <div class="span-2"><label for="edit-title">Item name</label><input class="field" id="edit-title" maxlength="100" required autofocus autocomplete="off"></div>
           <div><label for="edit-category">Category</label><select class="field" id="edit-category" required><option>ID Card</option><option>Phone</option><option>Laptop</option><option>Tablet</option><option>Headphones</option><option>Charger / Cable</option><option>Wallet / Purse</option><option>Keys</option><option>Bag / Backpack</option><option>Water Bottle</option><option>Book / Notebook</option><option>Calculator</option><option>Watch</option><option>Jewellery / Accessory</option><option>Clothing</option><option>Umbrella</option><option>Spectacles</option><option>Other</option></select></div>
-          <div><label for="edit-location">Place or area</label><input class="field" id="edit-location" list="edit-location-options" maxlength="100" placeholder="e.g. Main entrance, food court, bus stop" autocomplete="off" required><datalist id="edit-location-options"></datalist></div>
+          <div><label for="edit-location">Place or area</label><input class="field" id="edit-location" list="edit-location-suggestions" maxlength="100" autocomplete="off" required><datalist id="edit-location-suggestions"></datalist></div>
           <div class="span-2"><label for="edit-description">Description</label><textarea class="field" id="edit-description" rows="3" maxlength="1000"></textarea></div>
           <div class="span-2"><label for="edit-occurred">When?</label><input class="field" id="edit-occurred" type="datetime-local" required></div>
-          <div class="span-2"><button class="btn btn-dark" style="width:100%">Save changes</button></div>
+          <div class="span-2"><button class="btn btn-dark" style="width:100%" type="submit">Save changes</button></div>
         </div>
       </form>
     </div>

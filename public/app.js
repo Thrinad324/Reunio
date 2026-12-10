@@ -207,20 +207,23 @@
   async function identifyPhoto() {
     const photo = $('photo').files[0];
     const status = $('photo-status');
-    if (!photo || !$('photo-ai-consent').checked || !PHOTO_TYPES.includes(photo.type) || photo.size > PHOTO_MAX_BYTES) return;
-    if (!$('photo-consent').checked) {
-      status.textContent = 'Tick private photo storage consent before optional Gemini identification.';
+    if (!photo) return;
+    if (!PHOTO_TYPES.includes(photo.type)) { status.textContent = 'Use a JPG, PNG or WebP image.'; return; }
+    if (photo.size > PHOTO_MAX_BYTES) { status.textContent = 'Choose an image smaller than 5 MB.'; return; }
+    const missing = [];
+    if (!$('photo-consent').checked) missing.push('private photo storage');
+    if (!$('photo-ai-consent').checked) missing.push('AI identification');
+    if (!$('photo-ai-safe').checked) missing.push('the no-private-info confirmation');
+    if (missing.length) {
+      status.textContent = '✨ Auto-identify is ready — tick ' + missing.join(', ') + ' below and Reunio will recognise the item and fill in the form for you.';
       return;
     }
-    if (!$('photo-ai-safe').checked) {
-      status.textContent = 'To use Gemini, confirm this photo contains no ID, payment card, document or private personal information. The photo can still be stored privately without AI.';
+    if (!await currentUser()) {
+      status.textContent = 'Sign in to use AI photo identification.';
       return;
     }
-    if (!$('category').value || $('category').value === 'Other') {
-      status.textContent = 'Choose a known non-sensitive category first. Photos in an unclear category are stored privately but not sent to Gemini.';
-      return;
-    }
-    if (!await currentUser()) return;
+    if (identifyPhoto.running === photo) return;
+    identifyPhoto.running = photo;
     try {
       const policy = await api('terms/status');
       if (!policy.accepted) {
@@ -242,6 +245,10 @@
         })
       });
       const { item, suggested_category: category } = result;
+      if (!item || item.item_name === 'Unidentified item') {
+        status.textContent = 'We could not spot one clear item in this photo. Try a closer, well-lit picture of just the item, or describe it yourself.';
+        return;
+      }
       const productIdentity = [item.brand, item.model]
         .filter(Boolean)
         .filter(value => !String(item.item_name || '').toLowerCase().includes(String(value).toLowerCase()));
@@ -255,7 +262,7 @@
           : ''
       ].filter(Boolean);
       if (!$('title').value.trim()) $('title').value = suggestedTitle.slice(0, 100);
-      if (!$('category').value && category) $('category').value = category;
+      if ((!$('category').value || $('category').value === 'Other') && category) $('category').value = category;
       if (!$('description').value.trim()) $('description').value = detailLines.join(' ').slice(0, 1000);
       const identityLabel = [item.brand, item.model].filter(Boolean).join(' ');
       status.textContent = `Recognised: ${item.item_name}${identityLabel ? ' (' + identityLabel + ')' : ''}. We filled in the empty fields; please check them.`;
@@ -264,6 +271,8 @@
       if (error?.status === 428) {
         status.textContent = 'Please accept the current Reunio Terms and Privacy notice before using photo identification.';
       }
+    } finally {
+      identifyPhoto.running = null;
     }
   }
 
@@ -410,7 +419,6 @@
   $('photo-consent').addEventListener('change', identifyPhoto);
   $('photo-ai-consent').addEventListener('change', identifyPhoto);
   $('photo-ai-safe').addEventListener('change', identifyPhoto);
-  $('category').addEventListener('change', identifyPhoto);
   $('refresh-listings').addEventListener('click', loadReports);
   $('filter-category').addEventListener('change', loadReports);
   $('filter-location').addEventListener('change', loadReports);

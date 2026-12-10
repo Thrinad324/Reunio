@@ -1,1 +1,59 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in · Reunio</title><link rel="stylesheet" href="/theme.css"><style>body{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 20% 15%,#e2edd8,transparent 40%),var(--paper)}.login{width:min(440px,100%);padding:34px}.login h1{font:700 36px var(--display);letter-spacing:-.05em;margin:14px 0 8px}.login p{color:var(--muted)}.login input,.login button{width:100%;margin-top:12px}.login button{height:48px}.login .muted{background:transparent;color:var(--muted);border:1px solid var(--line)}.msg{font-size:13px;min-height:20px}.msg.err{color:#b13e29}</style></head><body><main class="card login"><a class="brand" href="/"><span class="brand-mark">⌕</span> Reunio</a><h1 id="title">Welcome back.</h1><p id="sub">A one-time code. No password, no fuss.</p><form id="form"><input class="field" id="email" type="email" placeholder="you@campus.edu" autocomplete="username webauthn" required><input class="field" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" hidden><button class="btn btn-dark" id="submit">Email me a code ↗</button><button type="button" class="btn muted" id="back" hidden>Use another email</button></form><section id="passkey" hidden><p>Add a passkey for faster sign-in with your fingerprint, face or screen lock.</p><button class="btn btn-lime" id="add">Add a passkey</button><button class="btn muted" id="skip">Not now</button></section><p class="msg" id="msg" role="status"></p><a href="/" style="font-size:12px;color:var(--muted)">← Back to campus</a></main><script>(()=>{const A=window.hatchable.auth,$=id=>document.getElementById(id);let step='email',hasPasskey=false;const next=(()=>{const v=new URLSearchParams(location.search).get('next')||'/';return v.startsWith('/')&&!v.startsWith('//')&&!/[\\\u0000-\u001f]/.test(v)?v:'/ '})(),go=()=>location.replace(next.trim()||'/'),say=(t,err)=>{$('msg').textContent=t;$('msg').className='msg'+(err?' err':'')};A.getSession().then(s=>{if(s?.user)go()});$('back').onclick=()=>{step='email';$('code').hidden=true;$('email').hidden=false;$('back').hidden=true;$('submit').textContent='Email me a code ↗';$('title').textContent='Welcome back.';$('sub').textContent='A one-time code. No password, no fuss.';say('')};$('form').onsubmit=async e=>{e.preventDefault();const b=$('submit');b.disabled=true;try{if(step==='email'){const email=$('email').value.trim();const r=await A.startLogin({email});hasPasskey=!!r.has_passkey;if(hasPasskey&&A.supportsPasskeys()){try{const p=await A.signInWithPasskey({email});if(p?.user)return go()}catch{}}step='code';$('email').hidden=true;$('code').hidden=false;$('back').hidden=false;$('submit').textContent='Verify & sign in';$('title').textContent='Check your inbox.';$('sub').textContent='Enter the six-digit code we sent to '+email;say('Code sent. It expires in 10 minutes.')}else{await A.verifyCode({email:$('email').value.trim(),code:$('code').value.trim()});if(!hasPasskey&&A.supportsPasskeys()&&localStorage.getItem('lfd_passkey_declined')!=='1'){$('form').hidden=true;$('passkey').hidden=false;$('title').textContent='Make next time effortless.';$('sub').textContent='One quick setup, then sign in with your device.'}else go()}}catch(err){say(err.message||'Could not sign in. Try again.',true)}finally{b.disabled=false}};$('add').onclick=async()=>{try{await A.registerPasskey();go()}catch(e){say(e.message,true)}};$('skip').onclick=()=>{localStorage.setItem('lfd_passkey_declined','1');go()}})();</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="referrer" content="strict-origin-when-cross-origin"><meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <meta name="description" content="Sign in to Reunio with a one-time email code.">
+  <title>Sign in · Reunio</title>
+  <link rel="stylesheet" href="/theme.css">
+  <style>
+    body{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 20% 15%,#e2edd8,transparent 40%),var(--paper)}
+    .login{width:min(460px,100%);padding:34px}
+    .login h1{font:700 36px var(--display);letter-spacing:-.05em;margin:14px 0 8px}
+    .login p{color:var(--muted)}
+    .login label{margin-top:14px}
+    .login .field,.login button{width:100%}
+    .login button{height:48px;margin-top:12px}
+    .login .muted{background:transparent;color:var(--muted);border:1px solid var(--line)}
+    .msg{font-size:13px;min-height:20px}
+    .msg.err{color:#b13e29}
+    .back-link{font-size:12px;color:var(--muted);display:inline-flex;align-items:center;min-height:44px}
+    .policy-consent{display:flex;align-items:flex-start;gap:10px;font-size:12px;line-height:1.6;color:var(--muted);margin-top:16px}
+    .policy-consent input{width:18px;height:18px;flex:0 0 18px;margin-top:1px;accent-color:#4e793d}
+    .draft-note{padding:10px 12px;border:1px solid #e4b56b;background:#fff7e7;color:#71501d;border-radius:10px;font-size:11px;line-height:1.5;margin-top:18px}
+  </style>
+  <script defer src="/ui.js"></script>
+  <script defer src="/login.js"></script>
+</head>
+<body>
+  <main class="card login" id="main">
+    <a class="brand" href="/" aria-label="Reunio home"><span class="brand-mark" aria-hidden="true">⌕</span> Reunio</a>
+    <h1 id="title">Welcome back.</h1>
+    <p id="sub">A one-time code. No password, no fuss.</p>
+    <div class="draft-note" role="note"><strong>Draft policies:</strong> Reunio is a community demo. Its Terms and Privacy notice are drafts pending review by the project owner and a qualified privacy adviser.</div>
+    <form id="form" aria-labelledby="title" aria-describedby="sub" novalidate>
+      <div id="email-step">
+        <label for="email">Email address</label>
+        <input class="field" id="email" type="email" placeholder="you@example.com" autocomplete="username webauthn" required aria-describedby="msg">
+      </div>
+      <div id="code-step" hidden>
+        <label for="code">Six-digit code</label>
+        <input class="field" id="code" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" maxlength="6" placeholder="123456" aria-describedby="msg">
+      </div>
+      <label class="policy-consent" for="terms-consent">
+        <input type="checkbox" id="terms-consent" required>
+        <span>By continuing, you agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms</a> and <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a> draft, and acknowledge that project-owner and qualified privacy review is pending.</span>
+      </label>
+      <button class="btn btn-dark" type="submit" id="submit">Email me a code <span aria-hidden="true">↗</span></button>
+      <button type="button" class="btn muted" id="back" hidden>Use another email</button>
+    </form>
+    <section id="passkey" hidden aria-labelledby="title">
+      <p>Add a passkey for faster sign-in with your fingerprint, face or screen lock.</p>
+      <button class="btn btn-lime" type="button" id="add">Add a passkey</button>
+      <button class="btn muted" type="button" id="skip">Not now</button>
+    </section>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    <a class="back-link" href="/">← Back to Reunio</a>
+  </main>
+</body>
+</html>

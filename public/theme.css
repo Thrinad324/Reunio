@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
 
 :root{
-  --ink:#14241f;--muted:#68766f;--paper:#f4f6f1;--surface:#fff;--line:#dfe6dc;
+  --ink:#14241f;--muted:#56635b;--paper:#f4f6f1;--surface:#fff;--line:#dfe6dc;
   --green:#c7f36b;--green-deep:#315a35;--orange:#ff8b69;--navy:#142720;
   --radius:22px;--sans:'Manrope',sans-serif;--display:'Space Grotesk',sans-serif;--mono:'DM Mono',monospace;
 }
@@ -16,7 +16,7 @@ a{color:inherit;text-decoration:none}
 .display{font:700 clamp(48px,6.8vw,84px)/.98 var(--display);letter-spacing:-.075em}
 .btn{border:1px solid transparent;border-radius:999px;padding:13px 19px;min-height:46px;font-size:13px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:10px;transition:transform .18s ease,background .18s ease,border-color .18s ease}
 .btn:hover{transform:translateY(-2px)}
-.btn:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #9bcf58;outline-offset:3px}
+.btn:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid #14241f;outline-offset:3px;box-shadow:0 0 0 6px #c7f36b}
 .btn-dark{background:var(--navy);color:#fff}
 .btn-dark:hover{background:#203d31}
 .btn-lime{background:var(--green);color:var(--ink)}
@@ -40,7 +40,7 @@ label{display:block;font-size:12px;font-weight:800;margin:0 0 7px}
 .hero h1 em{font-style:normal;color:#557f3d}
 .hero-copy>p{max-width:525px;color:var(--muted);font-size:17px;line-height:1.7;margin:0}
 .hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px}
-.trust-row{display:flex;gap:18px;flex-wrap:wrap;margin-top:24px;color:#66746b;font:500 10px var(--mono);letter-spacing:.04em}
+.trust-row{display:flex;gap:18px;flex-wrap:wrap;margin-top:24px;color:#56635b;font:500 10px var(--mono);letter-spacing:.04em}
 .trust-row span{display:inline-flex;align-items:center;gap:7px}
 .trust-row span:before{content:'✓';width:17px;height:17px;border-radius:50%;background:#e4eedc;color:#426c35;display:grid;place-items:center;font:700 10px var(--sans)}
 .hero-art{min-height:448px;border-radius:30px;background:radial-gradient(circle at 75% 22%,#e7f4d6 0,transparent 33%),linear-gradient(145deg,#dce9d4,#cddfc4);position:relative;overflow:hidden;padding:24px;isolation:isolate;animation:rise .72s .08s both}
@@ -57,7 +57,7 @@ label{display:block;font-size:12px;font-weight:800;margin:0 0 7px}
 .hero-float{position:absolute;background:#fff;border:1px solid #e3eadd;border-radius:16px;padding:14px 16px;box-shadow:0 14px 34px #213b2618;min-width:166px}
 .hero-float strong{display:block;font:700 14px var(--display);margin:4px 0 2px}
 .hero-float small{font-size:10px;color:var(--muted)}
-.hero-float .mini-label{font:500 9px var(--mono);letter-spacing:.12em;color:#67845a;text-transform:uppercase}
+.hero-float .mini-label{font:500 9px var(--mono);letter-spacing:.12em;color:#4b6b3c;text-transform:uppercase}
 .float-left{left:18px;top:29%}
 .float-right{right:16px;bottom:12%}
 .hero-caption{position:absolute;left:24px;bottom:22px;color:#456044;font-size:11px}
@@ -82,7 +82,7 @@ label{display:block;font-size:12px;font-weight:800;margin:0 0 7px}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .step{padding:23px 24px;min-height:220px;position:relative;overflow:hidden}
 .step:after{content:'';position:absolute;right:-28px;bottom:-42px;width:120px;height:120px;border:1px solid #d9e3d2;border-radius:50%;box-shadow:0 0 0 18px #edf3e9,0 0 0 38px #f6f8f3}
-.step-no{font:500 10px var(--mono);letter-spacing:.12em;color:#678c54}
+.step-no{font:500 10px var(--mono);letter-spacing:.12em;color:#4b6b3c}
 .step h3{font:700 21px var(--display);letter-spacing:-.04em;margin:32px 0 8px}
 .step p{color:var(--muted);font-size:12px;max-width:270px;margin:0}
 .consent-line{display:flex;align-items:flex-start;gap:9px;margin-top:9px;font-size:11px;line-height:1.5;color:var(--muted)}.consent-line input{margin-top:3px;accent-color:#4f7040}.listing-filters{display:flex;gap:10px;align-items:center;margin:-10px 0 20px}.listing-filters .field{max-width:260px}.item-action{margin-top:14px;min-height:36px;padding:8px 12px;font-size:10px}.listing-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
@@ -158,21 +158,24 @@ label{display:block;font-size:12px;font-weight:800;margin:0 0 7px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
+/* Accessibility utilities */
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip-link{position:absolute;left:16px;top:-60px;z-index:100;background:var(--navy);color:#fff;padding:12px 18px;border-radius:12px;font-weight:800;text-decoration:none;transition:top .15s}
+.skip-link:focus{top:12px}
+main:focus{outline:none}
+.clue-fieldset{border:0;margin:0;padding:0;min-width:0}
+.clue-fieldset legend{padding:0;margin-bottom:6px;font-size:12px;font-weight:800}
+.promise .btn:focus-visible,.footer a:focus-visible,.handoff-panel :focus-visible,.toast :focus-visible{outline-color:#c7f36b;box-shadow:none}
+.item-icon{font-size:42px;line-height:1}
+@media (forced-colors:active){.btn,.field,.card{border:1px solid CanvasText}.skip-link:focus{outline:2px solid CanvasText}}
+ol.karma-list{list-style:none;padding:0;margin:0}
+.ops-table caption{text-align:left}
+/* WCAG 2.2 target size: every standalone link is at least 44px tall */
+.brand,.nav a{min-height:44px;display:inline-flex;align-items:center}
 
-/* Challenge workflow: clear, judge-friendly explanation of Reunio's agentic flow. */
-.workflow-section{padding:78px 0;background:var(--navy);color:#f4f8ef;position:relative;overflow:hidden}
-.workflow-section:before{content:'';position:absolute;width:520px;height:520px;right:-230px;top:-300px;border:1px solid #8ba984;border-radius:50%;box-shadow:0 0 0 48px #ffffff08,0 0 0 100px #ffffff05;pointer-events:none}
-.workflow-heading{position:relative;z-index:1}
-.workflow-heading h2{color:#f4f8ef}
-.workflow-heading>p{color:#b8c9bc}
-.workflow-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;position:relative;z-index:1}
-.workflow-card{min-height:250px;padding:22px 20px;border:1px solid #486052;border-radius:18px;background:linear-gradient(155deg,#1d392d,#172c23);position:relative;overflow:hidden}
-.workflow-card:after{content:'';position:absolute;width:100px;height:100px;right:-48px;bottom:-55px;border:1px solid #76936d66;border-radius:50%;box-shadow:0 0 0 16px #ffffff05;pointer-events:none}
-.workflow-index{font:500 9px var(--mono);letter-spacing:.13em;color:var(--green)}
-.workflow-icon{display:grid;place-items:center;width:42px;height:42px;margin-top:25px;border-radius:14px;background:#c7f36b;color:#142720;font-size:20px}
-.workflow-card h3{font:700 19px var(--display);letter-spacing:-.04em;margin:15px 0 7px}
-.workflow-card p{font-size:11px;line-height:1.75;color:#bdcbc1;margin:0}
-.workflow-footnote{position:relative;z-index:1;margin:18px 0 0;color:#b7c7bb;font:500 10px var(--mono);letter-spacing:.025em}
-@media(max-width:900px){.workflow-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){.workflow-section{padding:58px 0}.workflow-grid{grid-template-columns:1fr}.workflow-card{min-height:0}.workflow-icon{margin-top:18px}.listing-filters{align-items:stretch;flex-direction:column}.listing-filters .field{max-width:none}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+/* Photo-first report step: the AI identification is the headline of the form */
+.clue-fieldset.photo-first{padding:16px;border:1px dashed #9fbd84;border-radius:16px;background:linear-gradient(145deg,#f7fbf0,#eef6e4)}
+.photo-first legend{display:flex;align-items:center;gap:8px;flex-wrap:wrap;float:left;width:100%;margin-bottom:10px;font:700 15px var(--display);letter-spacing:-.02em}
+.photo-first legend + *{clear:both}
+.photo-first #photo-status:not(:empty){padding:9px 11px;border-radius:10px;background:#fff;border:1px solid #dce9cf;color:var(--ink);font-size:12px}
+.photo-first .field[type=file]{background:#fff;cursor:pointer}

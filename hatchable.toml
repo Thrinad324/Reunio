@@ -6,6 +6,14 @@ schedule = "0 * * * *"
 path = "/api/jobs/match-queue"
 schedule = "0 * * * *"
 
+[[cron]]
+path = "/api/jobs/cleanup"
+schedule = "35 2 * * *"
+
+[[cron]]
+path = "/api/jobs/backup"
+schedule = "15 3 * * 0"
+
 [auth]
 enabled = true
 providers = ["email"]
@@ -16,6 +24,16 @@ required = true
 pin = "google"
 description = "Gemini image identification is optional per photo and can be disabled by the project owner."
 
+# Row-level access for user-owned tables: each signed-in user can only read and
+# write their own rows, enforced by Postgres on every query.
+#
+# Internal tables (matches, recovery_tokens, notification_events, karma_awards,
+# report_search_index, verification_clue_lookup, matching_queue, audit_events,
+# the per-IP rate-limit ledger, public_home_cache) are deliberately NOT listed. End-user
+# routes reach them only through SECURITY DEFINER functions (or after such a
+# function has confirmed ownership) that take the caller's id and enforce it
+# (e.g. respond_to_match, owner_verification_clues, redeem_recovery_token).
+# Platform row scoping is role-based and would block those functions.
 [db.tables.reports]
 read = "own"
 write = "own"
@@ -53,52 +71,29 @@ read = "own"
 write = "own"
 owner_column = "reporter_id"
 
-[db.tables.report_search_index]
-read = "member"
-write = "member"
-
-[db.tables.verification_clue_lookup]
-read = "member"
-write = "member"
-
-[db.tables.matches]
-read = "member"
-write = "member"
-
-[db.tables.recovery_tokens]
-read = "member"
-write = "member"
-
-[db.tables.notification_events]
-read = "member"
-write = "member"
-
-[db.tables.karma_awards]
-read = "member"
-write = "member"
-
-[db.tables.audit_events]
-read = "member"
-write = "member"
-
 [db.tables.user_action_limits]
 read = "own"
 write = "own"
-owner_column = "user_id"
 
-[db.tables.ip_action_limits]
-read = "member"
-write = "member"
+[db.tables.user_blocks]
+read = "own"
+write = "own"
+owner_column = "blocker_id"
 
-[db.tables.found_report_verification_limits]
-read = "member"
-write = "member"
+[db.tables.moderation_flags]
+read = "own"
+write = "own"
+owner_column = "reporter_id"
 
-[db.tables.matching_queue]
-read = "member"
-write = "member"
+[db.tables.support_requests]
+read = "own"
+write = "own"
 
-[db.tables.public_home_cache]
+[db.tables.security_events]
+read = "own"
+write = "own"
+
+[db.tables.audit_events]
 read = "member"
 write = "member"
 
@@ -129,10 +124,35 @@ label = "Photo AI calls per user per day"
 default = "20"
 
 [[config]]
+name = "recovery_daily_limit"
+type = "text"
+label = "Pickup token creation attempts per user per day"
+default = "20"
+
+[[config]]
+name = "redeem_daily_limit"
+type = "text"
+label = "Pickup token redemption attempts per user per day"
+default = "20"
+
+[[config]]
+name = "verification_failures_per_found_report"
+type = "text"
+label = "Failed ownership checks per found report before lockout"
+default = "4"
+
+[[config]]
+name = "backup_enabled"
+type = "text"
+label = "Enable scheduled backups (blocked until encrypted destination is configured)"
+help = "Keep disabled until an encryption key and secure backup destination are configured."
+default = "false"
+
+[[config]]
 name = "retention_enabled"
 type = "text"
 label = "Enable automatic retention cleanup"
-help = "Leave false until the college approves retention periods."
+help = "Leave false until the project owner approves retention periods."
 default = "false"
 
 [[config]]
@@ -165,6 +185,20 @@ type = "text"
 label = "Gemini fallback model"
 help = "Used only if the primary model is retired or unavailable. Keep this on a supported Flash-Lite model."
 default = "gemini-3.1-flash-lite"
+
+[[config]]
+name = "ai_match_review"
+type = "text"
+label = "Gemini match review (true/false)"
+help = "When true, a Gemini reviewer agent gives a second opinion on borderline matches. Sensitive categories and hidden clues are never sent."
+default = "true"
+
+[[config]]
+name = "trusted_origins"
+type = "text"
+label = "Trusted front-end hosts (comma-separated)"
+help = "Host names of front ends that proxy /api here, such as the Vercel deployment. Browser requests from any other origin are refused."
+default = "reunio-gamma.vercel.app"
 
 [[config]]
 name = "matching_threshold"
