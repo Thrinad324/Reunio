@@ -173,7 +173,7 @@
               <input class="field span-2" id="clue-three" maxlength="100" placeholder="Hidden detail 3">
             </div>
           </div>
-          <div class="span-2"><label for="photo">Item photo (optional)</label><input class="field" id="photo" type="file" accept="image/jpeg,image/png,image/webp"><label class="consent-line"><input type="checkbox" id="photo-consent"> I agree to store this photo privately for this report.</label><label class="consent-line"><input type="checkbox" id="photo-ai-consent"> Optional: I agree to send this photo to Gemini to describe the visible item. Sensitive categories are never sent.</label></div>
+          <div class="span-2"><label for="photo">Item photo (optional)</label><input class="field" id="photo" type="file" accept="image/*"><p class="form-note" style="margin:7px 0 10px">Choose an existing image from your gallery or browse files. Taking a new photo is optional.</p><label class="consent-line"><input type="checkbox" id="photo-consent"> I agree to store this photo privately for this report.</label><label class="consent-line"><input type="checkbox" id="photo-ai-consent"> Optional: I agree to send this photo to Gemini to describe the visible item. Sensitive categories are never sent.</label></div>
           <div class="span-2">
             <button class="btn btn-dark" style="width:100%" type="submit" id="submit-report">Submit report ↗</button>
             <p class="form-note" style="margin:11px 0 0">Sign in is required to submit a report. Private clues are never shown in public listings.</p>
