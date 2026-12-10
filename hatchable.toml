@@ -1,0 +1,179 @@
+[[cron]]
+path = "/api/jobs/sync-report-index"
+schedule = "0 * * * *"
+
+[[cron]]
+path = "/api/jobs/match-queue"
+schedule = "0 * * * *"
+
+[auth]
+enabled = true
+providers = ["email"]
+app_manages_users = true
+
+[ai]
+required = true
+pin = "google"
+description = "Gemini image identification is optional per photo and can be disabled by the project owner."
+
+[db.tables.reports]
+read = "own"
+write = "own"
+
+[db.tables.private_clues]
+read = "own"
+write = "own"
+
+[db.tables.notifications]
+read = "own"
+write = "own"
+
+[db.tables.verification_attempts]
+read = "own"
+write = "own"
+
+[db.tables.karma_events]
+read = "own"
+write = "own"
+
+[db.tables.photo_consents]
+read = "own"
+write = "own"
+
+[db.tables.terms_acceptances]
+read = "own"
+write = "own"
+
+[db.tables.user_preferences]
+read = "own"
+write = "own"
+
+[db.tables.report_flags]
+read = "own"
+write = "own"
+owner_column = "reporter_id"
+
+[db.tables.report_search_index]
+read = "member"
+write = "member"
+
+[db.tables.verification_clue_lookup]
+read = "member"
+write = "member"
+
+[db.tables.matches]
+read = "member"
+write = "member"
+
+[db.tables.recovery_tokens]
+read = "member"
+write = "member"
+
+[db.tables.notification_events]
+read = "member"
+write = "member"
+
+[db.tables.karma_awards]
+read = "member"
+write = "member"
+
+[db.tables.audit_events]
+read = "member"
+write = "member"
+
+[db.tables.user_action_limits]
+read = "own"
+write = "own"
+owner_column = "user_id"
+
+[db.tables.ip_action_limits]
+read = "member"
+write = "member"
+
+[db.tables.found_report_verification_limits]
+read = "member"
+write = "member"
+
+[db.tables.matching_queue]
+read = "member"
+write = "member"
+
+[db.tables.public_home_cache]
+read = "member"
+write = "member"
+
+[[config]]
+name = "sensitive_categories"
+type = "text"
+label = "Sensitive item categories (comma-separated)"
+help = "These categories are hidden from public listings and excluded from photo AI."
+default = "ID Card,Wallet / Purse,Bank Card,Debit Card,Credit Card,Passport,Aadhaar,Driving Licence,License"
+
+[[config]]
+name = "photo_ai_enabled"
+type = "text"
+label = "Allow optional Gemini photo identification"
+help = "Set to false to disable all new AI photo calls. User consent is still required."
+default = "true"
+
+[[config]]
+name = "report_daily_limit"
+type = "text"
+label = "Reports per user per day"
+default = "10"
+
+[[config]]
+name = "identify_daily_limit"
+type = "text"
+label = "Photo AI calls per user per day"
+default = "20"
+
+[[config]]
+name = "retention_enabled"
+type = "text"
+label = "Enable automatic retention cleanup"
+help = "Leave false until the college approves retention periods."
+default = "false"
+
+[[config]]
+name = "photo_retention_days"
+type = "text"
+label = "Photo retention after recovery (days)"
+default = "180"
+
+[[config]]
+name = "unclaimed_days"
+type = "text"
+label = "Days before unclaimed open reports are flagged"
+default = "90"
+
+[[config]]
+name = "audit_retention_days"
+type = "text"
+label = "Audit log retention (days)"
+default = "365"
+
+[[config]]
+name = "gemini_model"
+type = "text"
+label = "Gemini model"
+default = "gemini-3.5-flash-lite"
+
+[[config]]
+name = "gemini_fallback_model"
+type = "text"
+label = "Gemini fallback model"
+help = "Used only if the primary model is retired or unavailable. Keep this on a supported Flash-Lite model."
+default = "gemini-3.1-flash-lite"
+
+[[config]]
+name = "matching_threshold"
+type = "text"
+label = "Minimum match score"
+default = "50"
+
+[[config]]
+name = "matching_window_hours"
+type = "text"
+label = "Matching time window (hours)"
+default = "336"

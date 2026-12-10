@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f4f6f1">
+  <title>Your dashboard · Reunio</title>
+  <link rel="stylesheet" href="/theme.css">
+  <script defer src="/dashboard.js"></script>
+  <style>
+    .dash-intro{display:flex;justify-content:space-between;align-items:end;gap:24px;padding:48px 0 28px}
+    .dash-intro h1{font-size:clamp(42px,5vw,60px);margin:9px 0;letter-spacing:-.07em}
+    .dash-intro p{color:var(--muted);margin:0;font-size:13px}
+    .dash-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+    .dash-stat{padding:17px 19px;border:1px solid var(--line);border-radius:17px;background:#fff}
+    .dash-stat strong{display:block;font:700 29px var(--display);letter-spacing:-.06em}
+    .dash-stat span{font:500 9px var(--mono);letter-spacing:.1em;color:var(--muted)}
+    .dash-grid{display:grid;grid-template-columns:1fr 1.1fr;gap:16px;align-items:start}
+    .dash-panel{padding:22px;background:#fff;border:1px solid var(--line);border-radius:20px;min-width:0}
+    .dash-panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:17px}
+    .dash-panel-head h2{font:700 23px var(--display);letter-spacing:-.05em;margin:4px 0 0}
+    .dash-list{display:grid;gap:10px}.notification-list{display:grid;gap:8px}.notification-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;border:1px solid var(--line);border-radius:13px;background:#fff}.notification-row.is-unread{background:#f7faef;border-color:#d7e5c9}.notification-copy{min-width:0}.notification-copy p{font-size:11px;color:var(--ink);margin:8px 0 0;line-height:1.6}.notification-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.notification-meta time{font-size:9px;color:var(--muted)}.notification-read{min-height:34px;padding:8px 12px;font-size:10px;white-space:nowrap}.read-mark{font:500 9px var(--mono);color:var(--muted)}
+    .dash-row{padding:15px;border:1px solid var(--line);border-radius:15px;display:flex;justify-content:space-between;gap:12px;align-items:center;background:#fff}
+    .dash-row h3{font:700 16px var(--display);letter-spacing:-.025em;margin:7px 0 4px;overflow-wrap:anywhere}
+    .dash-row p{font-size:11px;color:var(--muted);margin:0}.report-row{align-items:flex-start}.report-main{min-width:0;flex:1}.report-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.report-actions .btn{min-height:32px;padding:6px 9px;font-size:9px}
+    .match-card{transition:border-color .18s,box-shadow .18s}
+    .match-card:hover{border-color:#bacab4;box-shadow:0 9px 22px #203a240c}.match-response-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.match-photo{width:100%;max-height:190px;object-fit:cover;border-radius:13px;margin:12px 0 2px}.match-response-actions .btn{min-height:38px;padding:9px 13px;font-size:10px}
+    .score{font:500 12px var(--mono);color:#4e793d;white-space:nowrap}
+    .score-breakdown{font:500 9px var(--mono)!important;color:var(--muted)!important;margin-top:10px!important;padding-top:9px;border-top:1px solid #edf0eb}
+    .pill{font-size:9px}
+    .verify-box{margin-top:14px;padding:15px;background:#f1f7eb;border:1px solid #e1ecd8;border-radius:14px}
+    .verify-box strong{font:700 14px var(--display)}
+    .verify-box .field{margin:8px 0 0;background:#fff}
+    .verify-box .btn{margin-top:12px}
+    .handoff-note{font-size:11px;color:var(--muted);margin:12px 0 0;line-height:1.6}
+    .dash-empty{padding:28px 16px;text-align:center;color:var(--muted);border:1px dashed #cbd5c3;border-radius:14px;font-size:12px;background:#fafbf8}
+    .karma-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}.karma-list{display:grid;gap:8px}.karma-entry{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:11px}.karma-entry strong{font:700 13px var(--display)}.karma-entry small{display:block;color:var(--muted);font-size:9px;margin-top:3px}.karma-points{font:500 11px var(--mono);color:#4e793d;white-space:nowrap}.handoff-panel{margin:16px 0 42px;padding:24px;background:var(--navy);color:#f4f8ef;border-radius:20px;display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center}
+    .handoff-panel h2{font:700 25px var(--display);letter-spacing:-.05em;margin:5px 0}
+    .handoff-panel p{color:#c4d0c7;font-size:11px;line-height:1.7;margin:0}
+    .handoff-panel form{display:flex;gap:8px}
+    .handoff-panel .field{background:#fff;min-width:0}
+    .handoff-panel .btn{white-space:nowrap}
+    @media(max-width:820px){.dash-grid,.karma-grid{grid-template-columns:1fr}.handoff-panel{grid-template-columns:1fr}}
+    @media(max-width:560px){.dash-intro{align-items:flex-start;flex-direction:column;padding-top:34px}.dash-stats{gap:8px}.dash-stat{padding:13px}.dash-stat strong{font-size:24px}.dash-stat span{font-size:8px}.dash-panel{padding:16px}.handoff-panel{padding:18px}.handoff-panel form{flex-direction:column}.dash-row{align-items:flex-start}.dash-row>.score{padding-top:4px}.report-row{flex-direction:column}.report-actions{justify-content:flex-start}}
+  </style>
+</head>
+<body>
+  <header class="wrap topbar">
+    <a class="brand" href="/"><span class="brand-mark">⌕</span> Reunio</a>
+    <div class="top-actions"><a class="btn btn-line" href="/">Back to campus</a><button class="btn btn-dark" id="signout">Sign out</button></div>
+  </header>
+  <main class="wrap">
+    <section class="dash-intro">
+      <div><div class="eyebrow">YOUR PRIVATE CASE BOARD</div><h1 class="display">Your Reunio dashboard.</h1><p>Track your reports, review possible matches and finish the handoff.</p></div>
+      <a class="btn btn-lime" href="/">＋ Open a new case</a>
+    </section>
+    <section class="dash-stats" aria-label="Your account summary">
+      <div class="dash-stat"><strong id="my-count">—</strong><span>YOUR REPORTS</span></div>
+      <div class="dash-stat"><strong id="match-count">—</strong><span>POSSIBLE MATCHES</span></div>
+      <div class="dash-stat"><strong id="karma-count">—</strong><span>KARMA POINTS</span></div>
+    </section>
+    <section class="dash-panel notification-panel" style="margin-bottom:16px">
+      <div class="dash-panel-head"><div><div class="eyebrow">CASE UPDATES</div><h2>Notifications</h2></div><span class="pill" id="unread-count">0 new</span></div>
+      <div id="notifications" class="notification-list"><div class="dash-empty">Loading your updates…</div></div>
+    </section>
+    <div class="dash-grid">
+      <section class="dash-panel">
+        <div class="dash-panel-head"><div><div class="eyebrow">CASE ACTIVITY</div><h2>Your reports</h2></div><a class="btn btn-line" href="/">＋ Report</a></div>
+        <div id="reports" class="dash-list"><div class="dash-empty">Loading your case files…</div></div>
+      </section>
+      <section class="dash-panel">
+        <div class="dash-panel-head"><div><div class="eyebrow">MATCH DESK</div><h2>Potential leads</h2></div><span class="pill">PRIVATE</span></div>
+        <div id="matches" class="dash-list"><div class="dash-empty">Looking for clues…</div></div>
+      </section>
+    </div>
+    <section class="karma-grid">
+      <article class="dash-panel"><div class="dash-panel-head"><div><div class="eyebrow">YOUR CONTRIBUTION</div><h2>Karma history</h2></div></div><div id="karma-history" class="karma-list"><div class="dash-empty">Loading karma…</div></div></article>
+      <article class="dash-panel"><div class="dash-panel-head"><div><div class="eyebrow">CAMPUS COMMUNITY</div><h2>Top helpers</h2></div><span class="pill" id="karma-rank">Your rank —</span></div><div id="karma-leaderboard" class="karma-list"><div class="dash-empty">Loading leaderboard…</div></div></article>
+    </section>
+    <section class="handoff-panel">
+      <div><div class="eyebrow" style="color:#c7f36b">SECURE HANDOFF</div><h2>Close the case, together.</h2><p>If you're the finder, enter the one-time token after presenting it at the campus handoff desk. The owner confirms receipt before the case closes and finder karma is awarded.</p></div>
+      <form id="redeem-form"><input class="field" id="redeem-token" placeholder="Paste pickup token" autocomplete="off" required><button class="btn btn-lime">Redeem token ↗</button></form>
+    </section>
+  </main>
+  <footer class="footer"><div class="wrap footer-row"><a class="brand" href="/" style="color:white">⌕ Reunio</a><span class="footer-meta">Private by design. Reunited by community.</span></div></footer>
+  <div class="modal-backdrop" id="edit-report-modal" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+    <div class="modal">
+      <div class="modal-head"><div><div class="eyebrow">UPDATE CASE DETAILS</div><h2 id="edit-modal-title">Edit your report</h2></div><button class="btn btn-line" type="button" onclick="closeEditReport()" aria-label="Close">✕</button></div>
+      <form id="edit-report-form">
+        <input type="hidden" id="edit-report-id">
+        <div class="form-grid">
+          <div class="span-2"><label for="edit-title">Item name</label><input class="field" id="edit-title" maxlength="100" required></div>
+          <div><label for="edit-category">Category</label><select class="field" id="edit-category" required><option>ID Card</option><option>Phone</option><option>Laptop</option><option>Tablet</option><option>Headphones</option><option>Charger / Cable</option><option>Wallet / Purse</option><option>Keys</option><option>Bag / Backpack</option><option>Water Bottle</option><option>Book / Notebook</option><option>Calculator</option><option>Watch</option><option>Jewellery / Accessory</option><option>Clothing</option><option>Umbrella</option><option>Spectacles</option><option>Other</option></select></div>
+          <div><label for="edit-location">Campus location</label><select class="field" id="edit-location" required><option value="">Loading…</option></select></div>
+          <div class="span-2"><label for="edit-description">Description</label><textarea class="field" id="edit-description" rows="3" maxlength="1000"></textarea></div>
+          <div class="span-2"><label for="edit-occurred">When?</label><input class="field" id="edit-occurred" type="datetime-local" required></div>
+          <div class="span-2"><button class="btn btn-dark" style="width:100%">Save changes</button></div>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
