@@ -37,7 +37,7 @@ Reunio is a campus lost-and-found app that reunites items with their owners. A f
 ## Testing
 
 ```bash
-npm test               # 108 tests, Node 20+ built-in runner, no dependencies to install
+npm test               # 109 tests, Node 20+ built-in runner, no dependencies to install
 npm run test:coverage  # line/branch/function coverage for lib/ and api/
 ```
 

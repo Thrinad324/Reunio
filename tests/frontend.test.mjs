@@ -139,3 +139,11 @@ test('the hidden attribute always wins over component display styles', () => {
   // Regression: .btn{display:inline-flex} made <button hidden> ("Use another email") visible.
   assert.match(read('theme.css'), /\[hidden\]\{display:none!important\}/);
 });
+
+test('every page has the favicon and the branded logo mark', () => {
+  for (const page of htmlPages) {
+    const html = read(page);
+    assert.match(html, /rel="icon" href="\/favicon\.svg"/, page + ' favicon');
+    if (/class="brand"/.test(html) && page !== '404.html') assert.match(html, /class="brand-mark"/, page + ' logo mark');
+  }
+});

@@ -68,7 +68,9 @@
       render(await api('admin/overview'));
     } catch (error) {
       $('error').hidden = false;
-      $('error').textContent = error.message;
+      $('error').textContent = [401, 403].includes(error.status)
+        ? 'This operations page is only for invited Reunio project administrators. Sign in with an administrator account, or return to the site.'
+        : error.message;
     }
   }
 
