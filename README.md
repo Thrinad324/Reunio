@@ -37,7 +37,7 @@ Reunio is a campus lost-and-found app that reunites items with their owners. A f
 ## Testing
 
 ```bash
-npm test               # 98 tests, Node 20+ built-in runner, no dependencies to install
+npm test               # 108 tests, Node 20+ built-in runner, no dependencies to install
 npm run test:coverage  # line/branch/function coverage for lib/ and api/
 ```
 
@@ -49,6 +49,7 @@ The suite runs the **real** handlers and libraries. `tests/support/loader.mjs` m
 | --- | --- |
 | `api-identify.test.mjs` | Photo identification end to end: works without choosing a category first, survives Gemini 503 bursts, three-consent gate, sensitive items blocked before and after the AI call, admin switch, 428 terms gate, CSRF (415/403), the trusted Vercel proxy, rate limits with hashed IPs, image validation, 412/502 errors |
 | `vision.test.mjs` | Gemini client: retry with backoff, fallback model, retired-model switch, time budget, no retry on permanent errors, output sanitising and JSON parsing |
+| `api-reports.test.mjs` | Report creation: private clues, reuse of the form AI description (no second Gemini call), save-time fallback, saving even when Gemini is down, consent/sensitive/personal-data rules for AI text, admin switch, sensitive titles hidden, validation and sign-in |
 | `api-recovery.test.mjs` | Ownership verification (pass, fail, attempt limits, lockout, answers never stored or echoed), token minting and hashing, owner-only tokens, redeem and reuse, confirm receipt, match responses, opt-in emails |
 | `matching.test.mjs` | Matching agent scores, synonyms, anti-gaming text check, time window, ranking from both sides |
 | `verification.test.mjs` | Answer normalisation, Levenshtein tolerance, 2-of-3 rule, token entropy and hashing |

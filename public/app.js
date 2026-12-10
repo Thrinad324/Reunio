@@ -8,6 +8,8 @@
   const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
   const SUBMIT_LABEL = 'Submit report <span aria-hidden="true">↗</span>';
   let photoPreviewUrl = null;
+  /** Gemini's description of the current photo, reused when the report is saved. */
+  let identifiedDescription = '';
 
   function localDateOffsetIso(value) {
     const date = new Date(value);
@@ -23,6 +25,7 @@
 
   function updatePhotoPreview() {
     revokePhotoPreview();
+    identifiedDescription = '';
     const file = $('photo').files[0];
     if (!file) return;
     photoPreviewUrl = URL.createObjectURL(file);
@@ -264,6 +267,7 @@
       if (!$('title').value.trim()) $('title').value = suggestedTitle.slice(0, 100);
       if ((!$('category').value || $('category').value === 'Other') && category) $('category').value = category;
       if (!$('description').value.trim()) $('description').value = detailLines.join(' ').slice(0, 1000);
+      if ($('photo').files[0] === photo) identifiedDescription = String(item.visual_description || '').slice(0, 600);
       const identityLabel = [item.brand, item.model].filter(Boolean).join(' ');
       status.textContent = `Recognised: ${item.item_name}${identityLabel ? ' (' + identityLabel + ')' : ''}. We filled in the empty fields; please check them.`;
     } catch (error) {
@@ -324,6 +328,7 @@
       report.photo_consent = true;
       report.photo_ai_consent = $('photo-ai-consent').checked;
       report.photo_ai_safe = $('photo-ai-safe').checked;
+      if (identifiedDescription && report.photo_ai_consent && report.photo_ai_safe) report.ai_visual_description = identifiedDescription;
       report.photo_data = await resizeImage(photo, 1400, 0.78);
       report.photo_thumb_data = await resizeImage(photo, 420, 0.48, 2.8);
     }
@@ -374,6 +379,7 @@
       modal.close();
       form.reset();
       revokePhotoPreview();
+      identifiedDescription = '';
       $('photo-status').textContent = '';
       updateClueFields();
       toast(successMessage(result), 7000);
@@ -414,6 +420,7 @@
   $('remove-photo').addEventListener('click', () => {
     $('photo').value = '';
     revokePhotoPreview();
+    identifiedDescription = '';
     $('photo-status').textContent = 'Photo removed. The report will be saved without an image.';
   });
   $('photo-consent').addEventListener('change', identifyPhoto);

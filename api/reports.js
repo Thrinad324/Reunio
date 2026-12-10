@@ -4,8 +4,10 @@ import { decodeImageDataUrl } from 'lib/images.js';
 import { describePhoto, storePhoto } from 'lib/photos.js';
 import { toId, fail, toPublicReport, deleteStoredFiles } from 'lib/http.js';
 import {
-  mutationAllowed, requirePolicyAcceptance, containsPersonalData, reserveUserDailyLimit, numericSetting, sensitiveCategories, isSensitiveCategory
+  mutationAllowed, requirePolicyAcceptance, containsPersonalData, reserveUserDailyLimit, numericSetting, sensitiveCategories, isSensitiveCategory,
+  photoAiEnabled
 } from 'lib/security.js';
+import { cleanText } from 'lib/vision.js';
 import { inferSensitiveCategory } from 'lib/privacy.js';
 import {
   isCategory, intakeReport, validateNewReport, validateReportEdit, parsePrivateClues, visionMessage,
@@ -188,11 +190,15 @@ async function createReport(req, res, user) {
   let photoThumbKey = null;
   let vision = { status: 'no_photo', description: '' };
   if (image) {
-    vision = await describePhoto(user, image, {
-      sensitive,
-      aiConsent: input.photo_ai_consent === true && input.photo_ai_safe === true,
-      aiCategorySafe: true
-    });
+    const aiConsent = input.photo_ai_consent === true && input.photo_ai_safe === true;
+    // Reuse the description Gemini already produced in the form (same photo, same consents),
+    // so saving never pays for a second AI call or fails when Gemini is briefly overloaded.
+    const formDescription = cleanText(input.ai_visual_description, 600);
+    const reuseForm = Boolean(formDescription) && aiConsent && !sensitive &&
+      !containsPersonalData(formDescription) && await photoAiEnabled();
+    vision = reuseForm
+      ? { status: 'identified', description: formDescription }
+      : await describePhoto(user, image, { sensitive, aiConsent, aiCategorySafe: true });
     photoKey = await storePhoto(user.id, image.bytes, image.mimeType);
     if (thumbnail) photoThumbKey = await storePhoto(user.id, thumbnail.bytes, 'image/jpeg', 'thumb-');
   }

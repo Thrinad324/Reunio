@@ -8,7 +8,9 @@ const state = {
   dbHandler: () => ({ rows: [] }),
   dbCalls: [],
   stored: new Map(),
-  emails: []
+  emails: [],
+  scheduled: [],
+  user: undefined
 };
 
 /** Restores the stub to a clean default state. */
@@ -20,6 +22,8 @@ export function reset() {
   state.dbCalls = [];
   state.stored = new Map();
   state.emails = [];
+  state.scheduled = [];
+  state.user = undefined;
 }
 
 /** Sets project configuration values returned by `config.get`. */
@@ -90,6 +94,23 @@ export const storage = {
   },
   async del(key) {
     state.stored.delete(key);
+  }
+};
+
+export const auth = {
+  async getUser() {
+    return state.user === undefined ? { id: 'user-1' } : state.user;
+  }
+};
+
+/** Sets the signed-in user returned by auth.getUser (null = signed out). */
+export function setUser(user) {
+  state.user = user;
+}
+
+export const scheduler = {
+  async now(path, payload) {
+    state.scheduled.push({ path, payload });
   }
 };
 

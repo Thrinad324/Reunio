@@ -83,7 +83,7 @@ test('askGemini retries a 503 burst and succeeds without the user seeing an erro
 
 test('askGemini falls back to the secondary model after repeated overload', async () => {
   setConfig({ gemini_model: 'primary', gemini_fallback_model: 'secondary' });
-  queueAi(geminiError(503, 'busy'), geminiError(503, 'busy'), geminiError(503, 'busy'), geminiOk({ item_name: 'Keys' }));
+  queueAi(geminiError(503, 'busy'), geminiError(503, 'busy'), geminiError(503, 'busy'), geminiError(503, 'busy'), geminiOk({ item_name: 'Keys' }));
   const answer = await askGemini([{ text: 'hi' }], 'unit-test', { sleep: noSleep });
   assert.equal(answer.item_name, 'Keys');
   assert.match(calls.ai.at(-1).path, /models\/secondary:/);

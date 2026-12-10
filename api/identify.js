@@ -54,10 +54,10 @@ export default async function identify(req, res) {
     const suggested = modelCategory || suggestCategory(item.item_name, item.category, item.visual_description);
     return res.json({ identified: true, item, suggested_category: suggested });
   } catch (error) {
-    console.error('Photo identification failed', {
+    console.error('Photo identification failed ' + JSON.stringify({
       status: error?.status || null,
       message: String(error?.message || 'Unknown error').slice(0, 240)
-    });
+    }));
     if (classifyVisionError(error) === 'needs_ai_setup') {
       return fail(res, 412, 'Connect a Google AI provider in Hatchable Setup to enable photo identification.', { setup_required: true });
     }
