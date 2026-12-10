@@ -40,5 +40,29 @@ The app uses Hatchable's Google AI provider and the configured Gemini model for 
 - Admin collaborator: GET /api/admin/overview, POST/DELETE /api/admin/moderate
 - Scheduler: POST /api/jobs/match-queue, POST /api/hooks/user-deleting
 
+## Judging walkthrough
+
+Reunio is built around the **Lost & Found Detective** brief: image and description signals, timestamps and places, autonomous candidate discovery, private ownership verification, notifications, and a confirmed return.
+
+### End-to-end demo
+
+1. Use two separate test accounts. From the finder account, report a found item with a clear title, category, place, date/time, and **exactly three private physical clues**. Keep those clues out of the public description.
+2. Optionally consent to private photo storage and separately to Gemini visual description. Use a non-sensitive everyday object. Show the returned visual description and explain that matching still works without AI.
+3. From the owner account, report the corresponding lost item with a similar category, description, place and time. Open both dashboards and show the candidate score breakdown (image, text, place and time).
+4. Have both accounts accept the same lead. As the owner, answer the three hidden questions; at least two correct answers pass. The verification flow allows at most two attempts.
+5. Create the one-time pickup token as the owner. Redeem it as the finder, then confirm receipt as the owner. Show the recovered state, notifications and the 25-point finder karma award.
+
+### Rubric evidence
+
+- **Code quality:** API handlers, shared matching/vision/security modules, and ordered SQL migrations.
+- **Security:** authenticated owner-scoped actions, private clues, signed photo access, sensitive-category restrictions, rate limits, same-origin mutation checks and consent-gated Gemini processing.
+- **Efficiency:** queued matching, bounded candidate batches, capped photo size, blurred public thumbnails and cached public summaries.
+- **Testing:** run the two-account positive path above, then repeat with wrong private answers, an expired/reused token, a rejected match, an unauthenticated request and a cross-origin mutation.
+- **Accessibility:** semantic headings/forms, explicit labels, keyboard focus indicators, live status messaging and responsive layouts.
+- **Problem alignment:** the complete report → match → verify → notify → return flow is shown above.
+- **Google services:** Gemini image understanding is invoked through the configured Google AI provider, only after separate photo-AI consent. It is an assistive signal, not an ownership decision.
+
+Do not use real identity documents or personal contact details in the demo. Use synthetic reports and two test accounts. Manual checks listed here are a demo checklist, not a claim that an automated test suite has run.
+
 ## Operations
 The project is currently on Hatchable personal visibility. To let visitors see the public found-list without the platform sign-in wall, the owner must change project visibility in Hatchable Console settings. The in-app routes still enforce their own access rules.

@@ -1,8 +1,9 @@
 import { db, storage } from 'hatchable';
-import { audit } from 'lib/security.js';
+import { audit, mutationAllowed } from 'lib/security.js';
 export const access='admin';
 export const methods=['POST','DELETE'];
 export default async function(req,res){
+  if(!await mutationAllowed(req,res))return;
   if(req.method==='DELETE'){
     const id=Number(req.body?.report_id);if(!Number.isInteger(id))return res.status(400).json({error:'Choose a report.'});
     const row=(await db.query('DELETE FROM reports WHERE id=$1 RETURNING id,user_id,photo_key,photo_thumb_key',[id])).rows[0];

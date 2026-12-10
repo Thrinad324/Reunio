@@ -18,6 +18,25 @@ const CATEGORIES = [
 ];
 const safeLimit = (value, fallback) => Math.max(1, Math.min(100, Number(value) || fallback));
 
+async function resolveLocation(value) {
+  const name = String(value || '').replace(/\s+/g, ' ').trim();
+  if (!name || name.length > 100 || containsPersonalData(name)) return null;
+  const existing = (await db.query(
+    'SELECT id,name FROM campus_locations WHERE lower(name)=lower($1) LIMIT 1',
+    [name]
+  )).rows[0];
+  if (existing) return existing;
+  const inserted = (await db.query(
+    'INSERT INTO campus_locations(name) SELECT $1 WHERE NOT EXISTS (SELECT 1 FROM campus_locations WHERE lower(name)=lower($1)) ON CONFLICT(name) DO NOTHING RETURNING id,name',
+    [name]
+  )).rows[0];
+  if (inserted) return inserted;
+  return (await db.query(
+    'SELECT id,name FROM campus_locations WHERE lower(name)=lower($1) LIMIT 1',
+    [name]
+  )).rows[0] || null;
+}
+
 async function publicReports(req, res) {
   // Public-safe read-only projection; no visitor data is written.
   const categories = await sensitiveCategories();
@@ -90,18 +109,19 @@ export default async function (req, res) {
     const locationName = String(req.body?.location_name || '').trim();
     const occurredAt = String(req.body?.occurred_at || '');
     const cats = await sensitiveCategories();
-    if (!title || title.length > 100 || description.length > 1000 || !CATEGORIES.includes(category) ||
-        Number.isNaN(Date.parse(occurredAt)) || new Date(occurredAt).getTime() > Date.now() + 300000) {
+    if (!title || title.length > 100 || description.length > 1000 || locationName.length > 100 ||
+        !CATEGORIES.includes(category) || Number.isNaN(Date.parse(occurredAt)) ||
+        new Date(occurredAt).getTime() > Date.now() + 300000) {
       return res.status(400).json({ error: 'Check the item name, category, description and date.' });
     }
-    if (containsPersonalData(title) || containsPersonalData(description)) {
+    if (containsPersonalData(title) || containsPersonalData(description) || containsPersonalData(locationName)) {
       return res.status(400).json({ error: 'Please do not type names, phone numbers, email addresses or ID numbers. Use the private clues instead.' });
     }
     if (await db.query('SELECT report_has_active_match($1) AS active', [reportId]).then(result => result.rows[0]?.active)) {
       return res.status(409).json({ error: 'This report has an active match and cannot be edited yet.' });
     }
-    const location = (await db.query('SELECT id,name FROM campus_locations WHERE lower(name)=lower($1)', [locationName])).rows[0];
-    if (!location) return res.status(400).json({ error: 'Choose a valid campus location.' });
+    const location = await resolveLocation(locationName);
+    if (!location) return res.status(400).json({ error: 'Enter a valid place or area without personal contact information.' });
     const safeTitle = isSensitiveCategory(category, cats) ? 'Sensitive item' : title;
     const updated = await db.query(
       'UPDATE reports SET title=$1,description=$2,category=$3,location_id=$4,location_name=$5,occurred_at=$6,updated_at=now() WHERE id=$7 AND user_id=$8 RETURNING id,title,description,category,location_name,occurred_at,status',
@@ -120,7 +140,8 @@ export default async function (req, res) {
   if (!['lost','found'].includes(input.type)) return res.status(400).json({ error: 'Choose lost or found.' });
   const data = intakeAgent(input);
   if (!data.title || data.title.length > 100 || data.description.length > 1000 ||
-      !data.category || !data.location_name || !data.occurred_at || Number.isNaN(Date.parse(data.occurred_at))) {
+      !data.category || !data.location_name || String(input.location_name || '').trim().length > 100 ||
+      containsPersonalData(data.location_name) || !data.occurred_at || Number.isNaN(Date.parse(data.occurred_at))) {
     return res.status(400).json({ error: 'Complete the item, category, location and date fields.' });
   }
   if (new Date(data.occurred_at).getTime() > Date.now() + 300000) return res.status(400).json({ error: 'The item date cannot be in the future.' });
@@ -130,8 +151,8 @@ export default async function (req, res) {
   if (data.category === 'ID Card' && /\b[A-Z][a-z]{2,}\s+[A-Z][a-z]{2,}\b/.test(data.title + ' ' + data.description)) {
     return res.status(400).json({ error: 'Please do not type a person’s name on an ID-card report. Use hidden physical details instead.' });
   }
-  const location = (await db.query('SELECT id,name FROM campus_locations WHERE lower(name)=lower($1)', [data.location_name])).rows[0];
-  if (!location) return res.status(400).json({ error: 'Choose a valid campus location.' });
+  const location = await resolveLocation(data.location_name);
+  if (!location) return res.status(400).json({ error: 'Enter a valid place or area without personal contact information.' });
   data.location_name = location.name;
 
   const cats = await sensitiveCategories();

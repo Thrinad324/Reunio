@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f4f6f1">
-  <meta name="description" content="A smarter campus lost and found. Report it, match it, bring it home.">
+  <meta name="description" content="Reunio uses consent-based Gemini vision, intelligent matching and private ownership checks to reunite lost items.">
   <title>Reunio — Lost & Found</title>
   <link rel="stylesheet" href="/theme.css">
   <script defer src="/app.js"></script>
@@ -26,9 +26,9 @@
   <main>
     <section class="wrap hero">
       <div class="hero-copy">
-        <div class="eyebrow">CAMPUS LOST & FOUND · A SMARTER WAY HOME</div>
+        <div class="eyebrow">AI-ASSISTED LOST & FOUND · A SMARTER WAY HOME</div>
         <h1 class="display">Lost something?<br><em>Let's bring it</em><br>back to you.</h1>
-        <p>One clear report can start a reunion. Share what went missing, help return something you found, and let the details connect the dots.</p>
+        <p>Reunio brings the clues together: optional Gemini image understanding, smart matching across descriptions, places and time, and private ownership checks before anything is returned.</p>
         <div class="hero-actions">
           <button class="btn btn-dark" onclick="openReport('lost')">I lost something <span>↗</span></button>
           <button class="btn btn-lime" onclick="openReport('found')">I found something <span>↗</span></button>
@@ -36,18 +36,18 @@
         <div class="trust-row">
           <span>Private ownership checks</span><span>Photo-assisted matching</span><span>Secure handoff</span>
         </div>
-        <div class="stats" aria-label="Live campus recovery statistics">
+        <div class="stats" aria-label="Live community recovery statistics">
           <div class="stat"><strong id="stat-recovered">—</strong><span>ITEMS REUNITED</span></div>
           <div class="stat"><strong id="stat-active">—</strong><span>ACTIVE CASES</span></div>
           <div class="stat"><strong id="stat-rate">—</strong><span>RECOVERY RATE</span></div>
         </div>
       </div>
       <div class="hero-art" aria-label="Illustration of a backpack and matching clues">
-        <div class="hero-art-top"><span>THE CAMPUS DETECTIVE DESK</span><span class="hero-status">READY TO HELP</span></div>
+        <div class="hero-art-top"><span>THE REUNIO DETECTIVE DESK</span><span class="hero-status">READY TO HELP</span></div>
         <div class="hero-orbit"></div>
         <div class="hero-item"><span>🎒</span></div>
-        <div class="hero-float float-left"><span class="mini-label">01 / PHOTO</span><strong>Visual details</strong><small>Colour · shape · category</small></div>
-        <div class="hero-float float-right"><span class="mini-label">02 / OWNERSHIP</span><strong>Private clues</strong><small>Only the true owner can confirm</small></div>
+        <div class="hero-float float-left"><span class="mini-label">01 / GEMINI VISION</span><strong>Visual details</strong><small>Shape · colour · visible marks</small></div>
+        <div class="hero-float float-right"><span class="mini-label">03 / PRIVATE PROOF</span><strong>Three hidden clues</strong><small>Only the owner can answer</small></div>
         <div class="hero-caption"><span>LESS SEARCHING. MORE REUNITING.</span><strong>Every clue has a place.</strong></div>
       </div>
     </section>
@@ -82,23 +82,39 @@
           <p>Simple for the community. Thoughtful about privacy. Clear at every step of the handoff.</p>
         </div>
         <div class="steps">
-          <article class="card step"><span class="step-no">01 — REPORT</span><h3>Tell us the story.</h3><p>Add an item name, category, campus location and date. A photo can help us spot visual similarities.</p></article>
+          <article class="card step"><span class="step-no">01 — REPORT</span><h3>Tell us the story.</h3><p>Add an item name, category, place or area and date. A photo can help us spot visual similarities.</p></article>
           <article class="card step"><span class="step-no">02 — MATCH</span><h3>Let the clues connect.</h3><p>Item details, visual descriptions, location and timing help surface possible matches.</p></article>
           <article class="card step"><span class="step-no">03 — RECOVER</span><h3>Make the reunion.</h3><p>The owner confirms hidden details, the finder presents a pickup token, and the owner confirms receipt.</p></article>
         </div>
       </div>
     </section>
 
+    <section class="workflow-section">
+      <div class="wrap">
+        <div class="section-head workflow-heading">
+          <div><div class="eyebrow">THE LOST & FOUND DETECTIVE</div><h2>From first clue to confirmed reunion.</h2></div>
+          <p>One explainable workflow. People stay in control of every important decision.</p>
+        </div>
+        <div class="workflow-grid">
+          <article class="workflow-card"><span class="workflow-index">01 / SEE</span><span class="workflow-icon" aria-hidden="true">✳</span><h3>Understand the item.</h3><p>With separate consent, Gemini describes visible colours, shape and details. Sensitive categories are kept out of photo AI.</p></article>
+          <article class="workflow-card"><span class="workflow-index">02 / COMPARE</span><span class="workflow-icon" aria-hidden="true">⌕</span><h3>Connect the clues.</h3><p>The matcher weighs image descriptions, text, category, place and time, then surfaces up to three promising leads.</p></article>
+          <article class="workflow-card"><span class="workflow-index">03 / VERIFY</span><span class="workflow-icon" aria-hidden="true">✓</span><h3>Prove ownership.</h3><p>Both people accept a lead. The owner answers three private questions; at least two must match.</p></article>
+          <article class="workflow-card"><span class="workflow-index">04 / RETURN</span><span class="workflow-icon" aria-hidden="true">↗</span><h3>Complete the handoff.</h3><p>A one-time 72-hour token coordinates the return. The owner confirms receipt before the case closes.</p></article>
+        </div>
+        <p class="workflow-footnote">Notifications keep both participants updated. No AI result alone can verify an owner or close a case.</p>
+      </div>
+    </section>
+
     <section class="section wrap" id="recent">
       <div class="section-head">
-        <div><div class="eyebrow">FRESH CLUES FROM CAMPUS</div><h2>Recently found things.</h2></div>
+        <div><div class="eyebrow">RECENTLY FOUND</div><h2>Recently found things.</h2></div>
         <a class="btn btn-line" href="#recent" onclick="loadReports()">Refresh listings ↻</a>
       </div>
       <div class="listing-filters" aria-label="Filter found items">
         <select class="field" id="filter-category" aria-label="Filter by category">
           <option value="">All categories</option><option>ID Card</option><option>Phone</option><option>Laptop</option><option>Tablet</option><option>Headphones</option><option>Charger / Cable</option><option>Wallet / Purse</option><option>Keys</option><option>Bag / Backpack</option><option>Water Bottle</option><option>Book / Notebook</option><option>Calculator</option><option>Watch</option><option>Jewellery / Accessory</option><option>Clothing</option><option>Umbrella</option><option>Spectacles</option><option>Other</option>
         </select>
-        <select class="field" id="filter-location" aria-label="Filter by campus location"><option value="">All campus locations</option></select>
+        <select class="field" id="filter-location" aria-label="Filter by place or area"><option value="">All place or areas</option></select>
         <button class="btn btn-line" id="clear-filters" type="button">Clear filters</button>
       </div>
       <div id="listing-grid" class="listing-grid">
@@ -109,7 +125,7 @@
 
     <section class="section promise" id="about">
       <div class="wrap promise-grid">
-        <div><div class="eyebrow" style="color:#c7f36b">GOOD KARMA, BUILT IN</div><h2>A campus that<br>looks out for<br>its own.</h2></div>
+        <div><div class="eyebrow" style="color:#c7f36b">GOOD KARMA, BUILT IN</div><h2>A community that<br>looks out for<br>its own.</h2></div>
         <div>
           <p>Lost items can hold a lot of meaning. We keep ownership details private, make possible matches easier to review, and only close a case after the owner confirms the item is back.</p>
           <div class="promise-note">PRIVATE BY DESIGN · COMMUNITY POWERED · ✳</div>
@@ -146,7 +162,7 @@
           </div>
           <div class="span-2"><label for="title">Item name</label><input class="field" id="title" placeholder="e.g. Black Sony headphones" maxlength="100" required></div>
           <div class="span-2"><label for="description">Description and distinguishing details</label><textarea class="field" id="description" rows="3" maxlength="1000" placeholder="Colour, brand, marks, where you last saw it…"></textarea></div>
-          <div><label for="location">Campus location</label><select class="field" id="location" required><option value="">Loading campus locations…</option></select></div>
+          <div><label for="location">Place or area</label><input class="field" id="location" list="location-options" maxlength="100" placeholder="e.g. Main entrance, food court, bus stop" autocomplete="off" required><datalist id="location-options"></datalist></div>
           <div><label for="occurred">When?</label><input class="field" id="occurred" type="datetime-local" required></div>
           <div class="span-2" id="clue-section">
             <label id="clue-heading" for="clue-one">Hidden details only the true owner would know</label>

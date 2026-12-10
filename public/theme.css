@@ -157,3 +157,22 @@ label{display:block;font-size:12px;font-weight:800;margin:0 0 7px}
   .hero-actions .btn{flex:1}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* Challenge workflow: clear, judge-friendly explanation of Reunio's agentic flow. */
+.workflow-section{padding:78px 0;background:var(--navy);color:#f4f8ef;position:relative;overflow:hidden}
+.workflow-section:before{content:'';position:absolute;width:520px;height:520px;right:-230px;top:-300px;border:1px solid #8ba984;border-radius:50%;box-shadow:0 0 0 48px #ffffff08,0 0 0 100px #ffffff05;pointer-events:none}
+.workflow-heading{position:relative;z-index:1}
+.workflow-heading h2{color:#f4f8ef}
+.workflow-heading>p{color:#b8c9bc}
+.workflow-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;position:relative;z-index:1}
+.workflow-card{min-height:250px;padding:22px 20px;border:1px solid #486052;border-radius:18px;background:linear-gradient(155deg,#1d392d,#172c23);position:relative;overflow:hidden}
+.workflow-card:after{content:'';position:absolute;width:100px;height:100px;right:-48px;bottom:-55px;border:1px solid #76936d66;border-radius:50%;box-shadow:0 0 0 16px #ffffff05;pointer-events:none}
+.workflow-index{font:500 9px var(--mono);letter-spacing:.13em;color:var(--green)}
+.workflow-icon{display:grid;place-items:center;width:42px;height:42px;margin-top:25px;border-radius:14px;background:#c7f36b;color:#142720;font-size:20px}
+.workflow-card h3{font:700 19px var(--display);letter-spacing:-.04em;margin:15px 0 7px}
+.workflow-card p{font-size:11px;line-height:1.75;color:#bdcbc1;margin:0}
+.workflow-footnote{position:relative;z-index:1;margin:18px 0 0;color:#b7c7bb;font:500 10px var(--mono);letter-spacing:.025em}
+@media(max-width:900px){.workflow-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.workflow-section{padding:58px 0}.workflow-grid{grid-template-columns:1fr}.workflow-card{min-height:0}.workflow-icon{margin-top:18px}.listing-filters{align-items:stretch;flex-direction:column}.listing-filters .field{max-width:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

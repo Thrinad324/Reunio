@@ -1,8 +1,10 @@
 import { db } from 'hatchable';
+import { mutationAllowed } from 'lib/security.js';
 import { sendTransactionalToUsers } from 'lib/notify.js';
 export const access='user';
 export const methods=['POST'];
 export default async function(req,res){
+  if(!await mutationAllowed(req,res))return;
   const id=Number(req.body?.match_id),decision=String(req.body?.response||'');
   if(!Number.isInteger(id)||!['accept','reject'].includes(decision))return res.status(400).json({error:'Choose a match and accept or reject it.'});
   const result=(await db.query('SELECT * FROM respond_to_match($1,$2,$3)',[id,req.user.id,decision])).rows[0];

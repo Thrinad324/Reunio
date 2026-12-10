@@ -35,7 +35,7 @@ function matchActions(match) {
     return `<p class="handoff-note">The finder presented the pickup token. Confirm that you received your item.</p><button class="btn btn-dark" style="margin-top:10px" onclick="confirmReceipt(${Number(match.id)},this)">Confirm I received it</button>`;
   }
   if (match.role === 'owner' && match.status === 'verified' && match.token_issued) {
-    return '<p class="handoff-note">Pickup token issued. Waiting for the finder to present it at the campus handoff desk.</p>';
+    return '<p class="handoff-note">Pickup token issued. Waiting for the finder to present it at the agreed return point.</p>';
   }
   if (match.role === 'owner' && match.status === 'verified') {
     return `<button class="btn btn-dark" style="margin-top:12px" onclick="createToken(${Number(match.id)},this)">Create pickup token</button>`;
@@ -44,7 +44,7 @@ function matchActions(match) {
     return '<p class="handoff-note">Pickup token accepted. Waiting for the owner to confirm receipt.</p>';
   }
   if (match.role === 'finder' && match.status === 'verified') {
-    return '<p class="handoff-note">The owner will issue a one-time pickup token. Present it at the campus handoff desk.</p>';
+    return '<p class="handoff-note">The owner will issue a one-time pickup token. Present it at the agreed return point.</p>';
   }
   return '';
 }
@@ -60,7 +60,7 @@ function renderKarma(data) {
     ? data.history.map(item => `<div class="karma-entry"><div><strong>${esc(item.reason)}</strong><small>${esc(new Date(item.created_at).toLocaleDateString())}</small></div><span class="karma-points">${Number(item.points) > 0 ? '+' : ''}${Number(item.points)} pts</span></div>`).join('')
     : '<div class="dash-empty">Your first successful handoff will appear here.</div>';
   $('karma-leaderboard').innerHTML = data.leaderboard.length
-    ? data.leaderboard.map(item => `<div class="karma-entry"><div><strong>Campus helper #${Number(item.rank)}</strong><small>Community contributor</small></div><span class="karma-points">${Number(item.points)} pts</span></div>`).join('')
+    ? data.leaderboard.map(item => `<div class="karma-entry"><div><strong>Community helper #${Number(item.rank)}</strong><small>Community contributor</small></div><span class="karma-points">${Number(item.points)} pts</span></div>`).join('')
     : '<div class="dash-empty">The leaderboard will grow as items are returned.</div>';
 }
 function localDateTime(value) {
@@ -127,7 +127,7 @@ async function init() {
     const [reports, matches, notifications, locations, karma] = await Promise.all([
       api('my-reports'), api('matches'), api('notifications'), api('locations'), api('karma')
     ]);
-    $('edit-location').innerHTML = locations.locations.map(item => `<option value="${esc(item.name)}">${esc(item.name)}</option>`).join('');
+    $('edit-location-options').innerHTML = locations.locations.map(item => `<option value="${esc(item.name)}"></option>`).join('');
     $('my-count').textContent = reports.reports.length;
     $('match-count').textContent = matches.matches.length;
     $('karma-count').textContent = reports.karma || 0;

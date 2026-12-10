@@ -1,5 +1,6 @@
 import { db } from 'hatchable';
 import { sendTransactionalToUsers } from 'lib/notify.js';
+import { mutationAllowed } from 'lib/security.js';
 export const access = 'user';
 export const methods = ['POST'];
 function normalize(value) {
@@ -19,6 +20,7 @@ function clueMatches(answer,expected) {
   return Math.max(x.length,y.length)>0&&editDistance(x,y)<=Math.min(3,Math.max(1,Math.floor(Math.max(x.length,y.length)*0.15)));
 }
 export default async function(req,res){
+  if(!await mutationAllowed(req,res))return;
   const id=Number(req.body?.match_id),answers=req.body?.answers;
   if(!Number.isInteger(id)||!Array.isArray(answers)||answers.length!==3||answers.some(x=>typeof x!=='string'||!x.trim()||x.length>120))return res.status(400).json({error:'Answer all three verification questions.'});
   const match=(await db.query('SELECT * FROM owner_verification_clues($1,$2)',[id,req.user.id])).rows[0];

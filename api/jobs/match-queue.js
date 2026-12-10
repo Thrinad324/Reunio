@@ -24,7 +24,7 @@ export default async function(req,res){
       if(matchId){
         created++;
         const parties=(await db.query('SELECT * FROM get_match_parties($1,$2)',[matchId,report.reporter_id])).rows[0];
-        if(parties)await sendTransactionalToUsers([parties.owner_id,parties.finder_id],'A possible campus match was found','A possible match was found for one of your reports. Sign in to review the lead and respond. Private ownership clues are never included in email.');
+        if(parties)await sendTransactionalToUsers([parties.owner_id,parties.finder_id],'A possible Reunio match was found','A possible match was found for one of your reports. Sign in to review the lead and respond. Private ownership clues are never included in email.');
       }
     }
     await db.query('DELETE FROM matching_queue WHERE report_id=$1',[report.report_id]);

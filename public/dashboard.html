@@ -47,7 +47,7 @@
 <body>
   <header class="wrap topbar">
     <a class="brand" href="/"><span class="brand-mark">⌕</span> Reunio</a>
-    <div class="top-actions"><a class="btn btn-line" href="/">Back to campus</a><button class="btn btn-dark" id="signout">Sign out</button></div>
+    <div class="top-actions"><a class="btn btn-line" href="/">Back home</a><button class="btn btn-dark" id="signout">Sign out</button></div>
   </header>
   <main class="wrap">
     <section class="dash-intro">
@@ -75,10 +75,10 @@
     </div>
     <section class="karma-grid">
       <article class="dash-panel"><div class="dash-panel-head"><div><div class="eyebrow">YOUR CONTRIBUTION</div><h2>Karma history</h2></div></div><div id="karma-history" class="karma-list"><div class="dash-empty">Loading karma…</div></div></article>
-      <article class="dash-panel"><div class="dash-panel-head"><div><div class="eyebrow">CAMPUS COMMUNITY</div><h2>Top helpers</h2></div><span class="pill" id="karma-rank">Your rank —</span></div><div id="karma-leaderboard" class="karma-list"><div class="dash-empty">Loading leaderboard…</div></div></article>
+      <article class="dash-panel"><div class="dash-panel-head"><div><div class="eyebrow">COMMUNITY HELPERS</div><h2>Top helpers</h2></div><span class="pill" id="karma-rank">Your rank —</span></div><div id="karma-leaderboard" class="karma-list"><div class="dash-empty">Loading leaderboard…</div></div></article>
     </section>
     <section class="handoff-panel">
-      <div><div class="eyebrow" style="color:#c7f36b">SECURE HANDOFF</div><h2>Close the case, together.</h2><p>If you're the finder, enter the one-time token after presenting it at the campus handoff desk. The owner confirms receipt before the case closes and finder karma is awarded.</p></div>
+      <div><div class="eyebrow" style="color:#c7f36b">SECURE HANDOFF</div><h2>Close the case, together.</h2><p>If you're the finder, enter the one-time token after presenting it at the agreed return point. The owner confirms receipt before the case closes and finder karma is awarded.</p></div>
       <form id="redeem-form"><input class="field" id="redeem-token" placeholder="Paste pickup token" autocomplete="off" required><button class="btn btn-lime">Redeem token ↗</button></form>
     </section>
   </main>
@@ -91,7 +91,7 @@
         <div class="form-grid">
           <div class="span-2"><label for="edit-title">Item name</label><input class="field" id="edit-title" maxlength="100" required></div>
           <div><label for="edit-category">Category</label><select class="field" id="edit-category" required><option>ID Card</option><option>Phone</option><option>Laptop</option><option>Tablet</option><option>Headphones</option><option>Charger / Cable</option><option>Wallet / Purse</option><option>Keys</option><option>Bag / Backpack</option><option>Water Bottle</option><option>Book / Notebook</option><option>Calculator</option><option>Watch</option><option>Jewellery / Accessory</option><option>Clothing</option><option>Umbrella</option><option>Spectacles</option><option>Other</option></select></div>
-          <div><label for="edit-location">Campus location</label><select class="field" id="edit-location" required><option value="">Loading…</option></select></div>
+          <div><label for="edit-location">Place or area</label><input class="field" id="edit-location" list="edit-location-options" maxlength="100" placeholder="e.g. Main entrance, food court, bus stop" autocomplete="off" required><datalist id="edit-location-options"></datalist></div>
           <div class="span-2"><label for="edit-description">Description</label><textarea class="field" id="edit-description" rows="3" maxlength="1000"></textarea></div>
           <div class="span-2"><label for="edit-occurred">When?</label><input class="field" id="edit-occurred" type="datetime-local" required></div>
           <div class="span-2"><button class="btn btn-dark" style="width:100%">Save changes</button></div>

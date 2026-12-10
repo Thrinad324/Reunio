@@ -1,8 +1,10 @@
 import { db } from 'hatchable';
 import crypto from 'node:crypto';
+import { mutationAllowed } from 'lib/security.js';
 export const access='user';
 export const methods=['POST'];
 export default async function(req,res){
+  if(!await mutationAllowed(req,res))return;
   const raw=String(req.body?.token||'').trim();
   if(raw.length<30||raw.length>200)return res.status(400).json({error:'Enter a valid pickup token.'});
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw));

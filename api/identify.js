@@ -1,10 +1,17 @@
 import { identifyItemImage } from 'lib/vision.js';
 import { decodeImageDataUrl } from 'lib/images.js';
-import { consumeUserLimit } from 'lib/security.js';
+import { consumeUserLimit, mutationAllowed, getSensitivePhotoAIEnabled, sensitiveCategories, isSensitiveCategory } from 'lib/security.js';
 import { config } from 'hatchable';
 export const access='user';
 export const methods=['POST'];
 export default async function(req,res){
+  if(!await mutationAllowed(req,res))return;
+  if(req.body?.photo_ai_consent!==true)return res.status(400).json({error:'Explicit consent is required before sending a photo to Gemini.'});
+  const category=String(req.body?.category||'').trim();
+  if(!category)return res.status(400).json({error:'Choose the item category before photo identification.'});
+  const categories=await sensitiveCategories();
+  if(isSensitiveCategory(category,categories))return res.status(400).json({error:'Photos in sensitive categories are never sent for AI identification.'});
+  if(!await getSensitivePhotoAIEnabled())return res.status(503).json({error:'Photo identification is disabled by the project owner.'});
   if(!await consumeUserLimit(req,res,'identify',Math.max(1,Math.min(100,Number(await config.get('identify_daily_limit'))||20))))return;
   let image;
   try{image=decodeImageDataUrl(req.body?.photo_data,5*1024*1024);}

@@ -54,7 +54,7 @@ async function loadReports() {
     if (!response.ok) throw new Error('Could not load reports');
     const { reports } = await response.json();
     if (!reports.length) {
-      $('listing-grid').innerHTML = '<article class="card item-card"><div class="item-body"><span class="pill">NO MATCHING FINDS</span><h3>No items in this view.</h3><div class="item-meta">Try another category or campus location.</div></div></article>';
+      $('listing-grid').innerHTML = '<article class="card item-card"><div class="item-body"><span class="pill">NO MATCHING FINDS</span><h3>No items in this view.</h3><div class="item-meta">Try another category or place.</div></div></article>';
       $('listing-note').textContent = 'Filters apply to public found-item details only.';
       return;
     }
@@ -135,15 +135,15 @@ function compressThumbnail(file) {
 async function loadLocations() {
   try {
     const response = await fetch(API + '/locations');
-    if (!response.ok) throw new Error('Could not load campus locations.');
+    if (!response.ok) throw new Error('Could not load saved places.');
     const data = await response.json();
-    $('location').innerHTML = '<option value="">Choose campus location</option>' +
-      data.locations.map(location => `<option value="${escapeHTML(location.name)}">${escapeHTML(location.name)}</option>`).join('');
-    $('filter-location').innerHTML = '<option value="">All campus locations</option>' +
+    $('location-options').innerHTML = data.locations
+      .map(location => `<option value="${escapeHTML(location.name)}"></option>`).join('');
+    $('filter-location').innerHTML = '<option value="">All locations</option>' +
       data.locations.map(location => `<option value="${escapeHTML(location.name)}">${escapeHTML(location.name)}</option>`).join('');
   } catch (error) {
-    $('location').innerHTML = '<option value="">Campus locations unavailable</option>';
-    toast('Campus locations could not be loaded. Please refresh the page.');
+    $('location-options').innerHTML = '';
+    toast('Saved place suggestions are unavailable. You can still type a place or area.');
   }
 }
 function itemIcon(category) {
