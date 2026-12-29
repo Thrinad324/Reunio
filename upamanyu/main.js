@@ -1,0 +1,10 @@
+import { canvas } from './carve.js';
+import { makeGL } from './gl.js';
+import { build, figure, drawElephant, drawBull, drawShivaFront } from './puppets.js';
+import { buildScenery } from './scenery.js';
+const Q = new URLSearchParams(location.search);
+await Promise.all([document.fonts.load('60px TeTitle', 'ఉ'), document.fonts.load('700 60px TeSerif', 'ఉ')]);
+const W = innerWidth, H = innerHeight;
+const D = build(), A = buildScenery();
+if (Q.get('test')) (await import('./test.js')).run(Q, D, A, makeGL(document.getElementById('c')));
+else (await import('./film.js')).run(D, A, makeGL(document.getElementById('c')));

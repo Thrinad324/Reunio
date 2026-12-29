@@ -1,0 +1,4 @@
+# large renders, and the private voice recording (needed to rebuild the mix)
+out/
+audio/
+*.mp4
