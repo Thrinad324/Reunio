@@ -25,9 +25,9 @@ wanted.set('last', durationInFrames - 1);
 const jobs = [...wanted].map(([name, frame], i) => ({ name, frame: Math.min(frame, durationInFrames - 1), file: path.join(dir, `${String(i).padStart(2, '0')}-${name}.jpg`) }));
 
 const problems = [], reports = [];
-const chrome = await openBrowser('chrome', { browserExecutable: browser.browserExecutable, chromiumOptions: browser.chromiumOptions });
 const queue = [...jobs];
-await Promise.all(Array.from({ length: 3 }, async () => {
+await Promise.all(Array.from({ length: 4 }, async () => {
+  const chrome = await openBrowser('chrome', { browserExecutable: browser.browserExecutable, chromiumOptions: browser.chromiumOptions });
   for (let job; (job = queue.shift());) {
     let report;
     await renderStill({ serveUrl, composition, inputProps, frame: job.frame, output: job.file, imageFormat: 'jpeg', jpegQuality: 90, puppeteerInstance: chrome, ...browser,
@@ -35,8 +35,8 @@ await Promise.all(Array.from({ length: 3 }, async () => {
     if (!report) problems.push(`${job.name}: no measurements came back`);
     else reports.push({ ...job, ...report });
   }
+  await chrome.close({ silent: true });
 }));
-await chrome.close({ silent: true });
 
 const lum = (css) => { const [r, g, b] = css.match(/[\d.]+/g).slice(0, 3).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
