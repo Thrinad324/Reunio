@@ -1,0 +1,37 @@
+{
+  "name": "reunio-explainer-videos",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@fontsource/archivo": "6.0.3",
+    "@fontsource/noto-sans-telugu": "6.0.1",
+    "@react-three/fiber": "9.8.2",
+    "@remotion/bundler": "4.0.553",
+    "@remotion/cli": "4.0.553",
+    "@remotion/media": "4.0.553",
+    "@remotion/renderer": "4.0.553",
+    "@remotion/three": "4.0.553",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.553",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.188.0",
+    "typescript": "7.1.2"
+  },
+  "overrides": {
+    "ws": "8.23.4"
+  },
+  "scripts": {
+    "setup:voice": "python3 -m venv .venv && .venv/bin/pip install -q -r tts/requirements.txt",
+    "narrate": ".venv/bin/python tts/narrate.py",
+    "typecheck": "tsc",
+    "studio": "remotion studio",
+    "qa": "node scripts/qa.mjs",
+    "render": "node scripts/render.mjs",
+    "test:voice": ".venv/bin/python -m unittest discover -s tts"
+  }
+}

@@ -1,0 +1,382 @@
+{
+ "engine": "edge",
+ "voice": "en-US-AndrewNeural",
+ "duration": 19.652,
+ "audio": "lock/narration.flac",
+ "cues": {
+  "hook": 0.34,
+  "pins": 0.34,
+  "split": 3.4,
+  "springs": 5.088,
+  "shear": 6.638,
+  "key": 9.485,
+  "lift": 11.022,
+  "turn": 13.895,
+  "rotate": 15.732,
+  "door": 17.095
+ },
+ "beats": [
+  {
+   "id": "hook",
+   "start": 0.34,
+   "end": 2.89,
+   "text": "Five tiny pins are all that keep this door shut."
+  },
+  {
+   "id": "split",
+   "start": 3.4,
+   "end": 8.975,
+   "text": "Each pin is cut in two. Springs push them down, across this line, and the barrel is stuck."
+  },
+  {
+   "id": "key",
+   "start": 9.485,
+   "end": 13.385,
+   "text": "Slide in the right key, and every cut rises to exactly the same height."
+  },
+  {
+   "id": "turn",
+   "start": 13.895,
+   "end": 18.333,
+   "text": "Nothing crosses the line now. So the barrel turns, and the bolt slides back."
+  }
+ ],
+ "words": [
+  {
+   "text": "Five",
+   "start": 0.34,
+   "end": 0.677,
+   "beat": "hook"
+  },
+  {
+   "text": "tiny",
+   "start": 0.69,
+   "end": 1.015,
+   "beat": "hook"
+  },
+  {
+   "text": "pins",
+   "start": 1.027,
+   "end": 1.365,
+   "beat": "hook"
+  },
+  {
+   "text": "are",
+   "start": 1.377,
+   "end": 1.502,
+   "beat": "hook"
+  },
+  {
+   "text": "all",
+   "start": 1.515,
+   "end": 1.765,
+   "beat": "hook"
+  },
+  {
+   "text": "that",
+   "start": 1.778,
+   "end": 1.903,
+   "beat": "hook"
+  },
+  {
+   "text": "keep",
+   "start": 1.915,
+   "end": 2.103,
+   "beat": "hook"
+  },
+  {
+   "text": "this",
+   "start": 2.115,
+   "end": 2.265,
+   "beat": "hook"
+  },
+  {
+   "text": "door",
+   "start": 2.277,
+   "end": 2.527,
+   "beat": "hook"
+  },
+  {
+   "text": "shut.",
+   "start": 2.54,
+   "end": 2.89,
+   "beat": "hook"
+  },
+  {
+   "text": "Each",
+   "start": 3.4,
+   "end": 3.687,
+   "beat": "split"
+  },
+  {
+   "text": "pin",
+   "start": 3.7,
+   "end": 3.962,
+   "beat": "split"
+  },
+  {
+   "text": "is",
+   "start": 3.975,
+   "end": 4.088,
+   "beat": "split"
+  },
+  {
+   "text": "cut",
+   "start": 4.1,
+   "end": 4.275,
+   "beat": "split"
+  },
+  {
+   "text": "in",
+   "start": 4.288,
+   "end": 4.375,
+   "beat": "split"
+  },
+  {
+   "text": "two.",
+   "start": 4.388,
+   "end": 4.725,
+   "beat": "split"
+  },
+  {
+   "text": "Springs",
+   "start": 5.088,
+   "end": 5.55,
+   "beat": "split"
+  },
+  {
+   "text": "push",
+   "start": 5.563,
+   "end": 5.763,
+   "beat": "split"
+  },
+  {
+   "text": "them",
+   "start": 5.775,
+   "end": 5.925,
+   "beat": "split"
+  },
+  {
+   "text": "down,",
+   "start": 5.938,
+   "end": 6.325,
+   "beat": "split"
+  },
+  {
+   "text": "across",
+   "start": 6.638,
+   "end": 6.987,
+   "beat": "split"
+  },
+  {
+   "text": "this",
+   "start": 7.0,
+   "end": 7.188,
+   "beat": "split"
+  },
+  {
+   "text": "line,",
+   "start": 7.2,
+   "end": 7.575,
+   "beat": "split"
+  },
+  {
+   "text": "and",
+   "start": 7.987,
+   "end": 8.037,
+   "beat": "split"
+  },
+  {
+   "text": "the",
+   "start": 8.05,
+   "end": 8.125,
+   "beat": "split"
+  },
+  {
+   "text": "barrel",
+   "start": 8.137,
+   "end": 8.463,
+   "beat": "split"
+  },
+  {
+   "text": "is",
+   "start": 8.475,
+   "end": 8.562,
+   "beat": "split"
+  },
+  {
+   "text": "stuck.",
+   "start": 8.575,
+   "end": 8.975,
+   "beat": "split"
+  },
+  {
+   "text": "Slide",
+   "start": 9.485,
+   "end": 9.897,
+   "beat": "key"
+  },
+  {
+   "text": "in",
+   "start": 9.91,
+   "end": 9.96,
+   "beat": "key"
+  },
+  {
+   "text": "the",
+   "start": 9.973,
+   "end": 10.072,
+   "beat": "key"
+  },
+  {
+   "text": "right",
+   "start": 10.085,
+   "end": 10.31,
+   "beat": "key"
+  },
+  {
+   "text": "key,",
+   "start": 10.322,
+   "end": 10.66,
+   "beat": "key"
+  },
+  {
+   "text": "and",
+   "start": 10.873,
+   "end": 11.01,
+   "beat": "key"
+  },
+  {
+   "text": "every",
+   "start": 11.022,
+   "end": 11.248,
+   "beat": "key"
+  },
+  {
+   "text": "cut",
+   "start": 11.26,
+   "end": 11.522,
+   "beat": "key"
+  },
+  {
+   "text": "rises",
+   "start": 11.535,
+   "end": 11.96,
+   "beat": "key"
+  },
+  {
+   "text": "to",
+   "start": 11.973,
+   "end": 12.085,
+   "beat": "key"
+  },
+  {
+   "text": "exactly",
+   "start": 12.098,
+   "end": 12.672,
+   "beat": "key"
+  },
+  {
+   "text": "the",
+   "start": 12.685,
+   "end": 12.76,
+   "beat": "key"
+  },
+  {
+   "text": "same",
+   "start": 12.772,
+   "end": 13.06,
+   "beat": "key"
+  },
+  {
+   "text": "height.",
+   "start": 13.072,
+   "end": 13.385,
+   "beat": "key"
+  },
+  {
+   "text": "Nothing",
+   "start": 13.895,
+   "end": 14.27,
+   "beat": "turn"
+  },
+  {
+   "text": "crosses",
+   "start": 14.283,
+   "end": 14.707,
+   "beat": "turn"
+  },
+  {
+   "text": "the",
+   "start": 14.72,
+   "end": 14.807,
+   "beat": "turn"
+  },
+  {
+   "text": "line",
+   "start": 14.82,
+   "end": 15.095,
+   "beat": "turn"
+  },
+  {
+   "text": "now.",
+   "start": 15.107,
+   "end": 15.37,
+   "beat": "turn"
+  },
+  {
+   "text": "So",
+   "start": 15.732,
+   "end": 15.945,
+   "beat": "turn"
+  },
+  {
+   "text": "the",
+   "start": 15.958,
+   "end": 16.045,
+   "beat": "turn"
+  },
+  {
+   "text": "barrel",
+   "start": 16.058,
+   "end": 16.383,
+   "beat": "turn"
+  },
+  {
+   "text": "turns,",
+   "start": 16.395,
+   "end": 16.908,
+   "beat": "turn"
+  },
+  {
+   "text": "and",
+   "start": 17.095,
+   "end": 17.195,
+   "beat": "turn"
+  },
+  {
+   "text": "the",
+   "start": 17.208,
+   "end": 17.283,
+   "beat": "turn"
+  },
+  {
+   "text": "bolt",
+   "start": 17.295,
+   "end": 17.558,
+   "beat": "turn"
+  },
+  {
+   "text": "slides",
+   "start": 17.57,
+   "end": 17.92,
+   "beat": "turn"
+  },
+  {
+   "text": "back.",
+   "start": 17.933,
+   "end": 18.333,
+   "beat": "turn"
+  }
+ ]
+}

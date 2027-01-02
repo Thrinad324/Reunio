@@ -1,0 +1,12 @@
+{
+  "title": "How a door lock knows your key",
+  "engine": "edge",
+  "voice": "en-US-AndrewNeural",
+  "draftVoice": "en-us",
+  "beats": [
+    { "id": "hook", "text": "[pins]Five tiny pins are all that keep this door shut." },
+    { "id": "split", "text": "Each pin is cut in two. [springs]Springs push them down, [shear]across this line, and the barrel is stuck." },
+    { "id": "key", "text": "Slide in the right key, and [lift]every cut rises to exactly the same height." },
+    { "id": "turn", "text": "Nothing crosses the line now. [rotate]So the barrel turns, [door]and the bolt slides back." }
+  ]
+}
