@@ -9,4 +9,4 @@ export interface Pose {
   face?: { smile?: number; blink?: number; worry?: number; talk?: number; down?: number; side?: number }; t?: number;
 }
 export const loadPeople: (base: string, names: string[]) => Promise<People>;
-export class Human { constructor(gltf: GLTF, look?: Look); g: Group; set(pose: Pose): void; }
+export class Human { constructor(gltf: GLTF, look?: Look); g: Group; set(pose: Pose): void; /** Lets the cloth follow the pose, one film frame at a time. */ dress(fresh: boolean, swing?: number): void; }

@@ -270,7 +270,7 @@ export const createWorld = (gl: THREE.WebGLRenderer, timing: Timing, people: Peo
   const smooth01 = (x: number) => { const k = clamp(x); return k * k * (3 - 2 * k); };
   const blinks = (t: number, i: number) => { const q = (t / (3.1 + i * 0.37) + i * 0.31) % 1; return q < 0.05 ? Math.sin((q / 0.05) * Math.PI) : 0; };
 
-  const update = (t: number) => {
+  const pose = (t: number) => {
     (heavens.material as THREE.ShaderMaterial).uniforms.tm!.value = t;
     const set = between(t, 'source', 'sage') ? 'book' : between(t, 'sage', 'secret') ? 'ashram' : 'court';
     court.visible = set === 'court'; book.group.visible = set === 'book'; ashram.group.visible = set === 'ashram';
@@ -326,11 +326,11 @@ export const createWorld = (gl: THREE.WebGLRenderer, timing: Timing, people: Peo
     crowd.forEach((d, i) => {
       d.g.visible = passing || (beside && d === friend);
       if (!passing) return;
-      const first = t < T('mystery') ? T('cross-1.3') : T('crossed-1.3'), s = middle + (t - first) * 1.4 - i * 1.4, p = along(s), side = i % 2 ? 0.34 : -0.3;
+      const first = t < T('mystery') ? T('cross-1.3') : T('crossed-1.3'), s = middle + (t - first) * 1.15 - i * 1.25, p = along(s), side = i % 2 ? 0.34 : -0.3;
       d.g.position.set(p.x - p.tz * side, 0, p.z + p.tx * side); d.g.rotation.y = p.heading; d.g.scale.setScalar(1);
       // They step up on to the kerb of the channel and over it.
       const kerb = (ahead: number) => 0.2 * (1 - smooth01((Math.abs(p.z + p.tz * ahead * 1.07) - 0.42) / 0.2));
-      d.set({ t, walk: { cycle: s / 1.42 + i * 0.37, amp: 1, stride: 1.42 / 1.07, over: kerb, rise: 0.17 * Math.exp(-(p.z ** 2) * 2.2) }, look: [[-0.35, 0.1, -0.15, -0.3, 0.12][i]! + 0.08 * Math.sin(t + i * 2), 0.03, 0], face: { smile: 1, blink: blinks(t, i) } });
+      d.set({ t, walk: { cycle: s / 1.05 + i * 0.37, amp: 1, stride: 1.05 / 1.07, over: kerb, rise: 0.17 * Math.exp(-(p.z ** 2) * 2.2) }, look: [[-0.35, 0.1, -0.15, -0.3, 0.12][i]! + 0.08 * Math.sin(t + i * 2), 0.03, 0], face: { smile: 1, blink: blinks(t, i) } });
     });
     if (beside) { friend.g.position.set(1.75, 0, FRONT + 0.4); friend.g.rotation.y = Math.PI + 0.12; friend.set({ t, look: [0.05 * Math.sin(t), 0.05 + 0.04 * Math.sin(t * 1.3), 0], bow: between(t, 'start', 'front+0.6') ? 0.3 * bowed(t, 'start+0.35', 'front') : 0, face: { smile: 0.6, blink: blinks(t, 2) } }); }
 
@@ -371,7 +371,7 @@ export const createWorld = (gl: THREE.WebGLRenderer, timing: Timing, people: Peo
     if (between(t, 'start', 'front+0.4')) { hero.g.position.set(0.34, 0, FRONT); hero.g.rotation.y = Math.PI; turn = undefined; bow = bowed(t, 'start+0.1', 'front-0.15'); }
     // The question is put to the viewer, so the devotee turns to face them.
     if (between(t, 'ask', 'you')) { turn = ramp(timing, t, 'ask-0.1', 0.9); turnBy = -Math.PI - 0.12; hero.g.position.set(-0.5, 0, FRONT - 0.1); hero.g.rotation.y = Math.PI + turn * turnBy; look = [0, 0.02, 0.07 * Math.sin((t - T('ask')) * 4)]; }
-    const cycle = plan ? 2.4 : 1.4;
+    const cycle = plan ? 1.9 : 1.05;
     hero.set({ t, walk: { cycle: s / cycle, amp: on, stride: cycle / 1.07 / (plan ? 1.35 : 1) }, step: feet, turn, turnBy, bow: bow * 0.75, look, face });
 
     // ---- the ring of light: whole at first, broken by the water, and at last the crescent moon
@@ -385,6 +385,37 @@ export const createWorld = (gl: THREE.WebGLRenderer, timing: Timing, people: Peo
       trail.geometry.setDrawRange(0, Math.round(TRAIL * drawn) * 6);
       mm.opacity = 1; mm.color.copy(GOLD).lerp(PALE, k);
     }
+  };
+
+  // ---- cloth. A frame's folds depend on the frames before it, so each person's cloth is always run from the frame
+  // where they came into the shot. Any frame can then be drawn on its own and still comes out the same.
+  const FPS = 24, dressed = [hero, ...crowd];
+  const place = (d: Human) => (court.visible && d.g.visible ? [d.g.position.x, d.g.position.z, d.g.rotation.y, d.g.scale.x] as const : null);
+  const turnOf = (a: readonly number[], b: readonly number[]) => Math.atan2(Math.sin(b[2]! - a[2]!), Math.cos(b[2]! - a[2]!));
+  const follows = (a: readonly number[] | null, b: readonly number[] | null) => !!a && !!b && a[3] === b[3] && Math.hypot(b[0]! - a[0]!, b[1]! - a[1]!) < 0.35 && Math.abs(turnOf(a, b)) < 0.6;
+  let done = -1, before: ReturnType<typeof place>[] = dressed.map(() => null);
+  const settle = (frame: number) => {
+    const now = dressed.map(place);
+    dressed.forEach((d, i) => { const a = before[i]!, b = now[i]!; if (b) { const on = follows(a, b); d.dress(!on, on ? turnOf(a, b) : 0); } });
+    before = now; done = frame;
+  };
+  const update = (t: number) => {
+    const frame = Math.round(t * FPS);
+    pose(t);
+    if (frame === done) return;
+    if (frame !== done + 1) {
+      let first = frame, later = dressed.map(place);
+      while (first > 0 && frame - first < 480 && later.some(Boolean)) {
+        pose((first - 1) / FPS);
+        const now = dressed.map(place), on = later.map((b, i) => (follows(now[i]!, b) ? now[i]! : null));
+        if (!on.some(Boolean)) break;
+        later = on; first--;
+      }
+      before = dressed.map(() => null);
+      for (let f = first; f < frame; f++) { pose(f / FPS); settle(f); }
+      pose(t);
+    }
+    settle(frame);
   };
   return { root, environment, fog, update };
 };

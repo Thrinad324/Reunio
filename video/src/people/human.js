@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import { Cloth } from './cloth.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion();
 const E = (x, y, z, o = 'YXZ') => Q().setFromEuler(new THREE.Euler(x, y, z, o));
@@ -47,8 +48,7 @@ function frame(d0, b0, d1, b1) {
   return Q().setFromRotationMatrix(basis(d1, b1).multiply(basis(d0, b0).transpose()));
 }
 
-const SIDE = ['l', 'r'], ANG = 72;
-const NS = Array.from({ length: ANG }, (_, i) => { const a = -Math.PI / 2 + (i / ANG) * 2 * Math.PI; return [Math.cos(a), Math.sin(a)]; }); // starts at the back
+const SIDE = ['l', 'r'];
 
 export class Human {
   /** look: { lower, border, upper, drape: 'shawl'|'saree'|null, blouse, mark: 'tripundra'|'bindi', beads, thread, flowers, seated, scale } */
@@ -145,9 +145,13 @@ export class Human {
   }
   /** The skin point seen from outside along the line to the middle of the body. */
   wrap(p, off) {
-    const top = this.rest.upperarm_l.y - 0.1, core = V(p.x * 0.45, Math.min(p.y, top), -0.01), dir = p.clone().sub(core).normalize();
-    const hit = this.cast(core.clone().addScaledVector(dir, 0.55), dir.clone().negate(), true);
-    return hit ? hit.p.addScaledVector(dir, off) : p;
+    const top = this.rest.upperarm_l.y - 0.1;
+    // The body is open where the trousers were, so a line there can pass through to the far side: look a little higher instead.
+    for (let up = 0; up < 0.16; up += 0.01) {
+      const q = V(p.x, p.y + up, p.z), core = V(p.x * 0.45, Math.min(q.y, top), -0.01), dir = q.clone().sub(core).normalize(), hit = this.cast(core.clone().addScaledVector(dir, 0.55), dir.clone().negate(), true);
+      if (hit && hit.p.clone().sub(core).dot(dir) > 0.02) { hit.p.addScaledVector(dir, off); hit.p.y -= up; return hit.p; }
+    }
+    return p;
   }
   weights(points) {
     const torso = this.skin.filter((s) => s.ok), bones = this.mesh.body.skeleton.bones.map((b) => b.name), J = [], W = [];
@@ -199,85 +203,40 @@ export class Human {
     this.drape(A, B, { nu: 28, nv: 90, folds: 6, depth: 0.006, off: 0.013, map, free: (v) => smooth((v - 0.72) / 0.12) });
   }
 
-  // ---- lower garment: rings of cloth drawn round the pelvis and both legs, hanging from the widest point above
+  // ---- lower garment: see cloth.js
   makeSkirt() {
-    const { look, rest: r } = this, short = this.mesh.shorts.geometry.attributes.position;
+    const { look, rest: r } = this, short = this.mesh.shorts.geometry.attributes.position, fem = look.drape === 'saree', L1 = this.limb[0].th.length(), L2 = this.limb[0].ca.length();
     let top = 0; for (let i = 0; i < short.count; i++) top = Math.max(top, short.getY(i));
-    this.waistY = top + (look.drape === 'saree' ? 0.0 : 0.015);
-    this.crotch = this.hipY - 0.1;
-    const slab = (y) => { const pts = this.skin.filter((s) => s.ok && Math.abs(s.p.y - y) < 0.022).map((s) => s.p); return NS.map(([x, z]) => pts.reduce((m, p) => Math.max(m, p.x * x + p.z * z), 0.05) + 0.008); };
-    this.pelvisRings = Array.from({ length: 7 }, (_, i) => slab(lerp(this.waistY - 0.01, this.crotch, i / 6)));
-    // leg thickness along its length
-    const legs = this.skin.filter((s) => s.body && /_l$/.test(s.bone) && /thigh|calf|foot/.test(s.bone)), L1 = this.limb[0].th.length(), L2 = this.limb[0].ca.length();
-    this.legR = Array.from({ length: 17 }, (_, i) => {
-      const d = (i / 16) * (L1 + L2), c = d < L1 ? r.thigh_l.clone().addScaledVector(this.limb[0].th, d / L1) : r.calf_l.clone().addScaledVector(this.limb[0].ca, (d - L1) / L2);
-      const near = legs.filter((s) => Math.abs(s.p.y - c.y) < 0.03).map((s) => Math.hypot(s.p.x - c.x, s.p.z - c.z)).sort((a, b) => a - b);
-      return (near[Math.floor(near.length * 0.9)] ?? 0.07) + 0.014;
-    });
-    const from = Math.ceil((0.16 / (L1 + L2)) * 16); for (let i = 0; i < from; i++) this.legR[i] = this.legR[from];
-    for (let n = 0; n < 2; n++) this.legR = this.legR.map((v, i, a) => (a[Math.max(0, i - 1)] + 2 * v + a[Math.min(16, i + 1)]) / 4);
-    const nu = (this.nu = 168), nv = (this.nv = 30), P = new Float32Array((nu + 1) * (nv + 1) * 3), U = [], I = [];
-    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { U.push(i / nu, 1 - j / nv); if (i < nu && j < nv) { const k = j * (nu + 1) + i; I.push(k, k + nu + 1, k + 1, k + 1, k + nu + 1, k + nu + 2); } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
-    const fem = look.drape === 'saree';
+    this.waistY = top + (fem ? 0 : 0.015);
+    // thickness of each leg at hip, mid-thigh, knee, calf and ankle
+    const near = (c) => { const d = this.skin.filter((s) => s.body && /_l$/.test(s.bone) && /thigh|calf/.test(s.bone) && Math.abs(s.p.y - c.y) < 0.03).map((s) => Math.hypot(s.p.x - c.x, s.p.z - c.z)).sort((x, y) => x - y); return (d[Math.floor(d.length * 0.96)] ?? 0.06) + 0.009; };
+    const at = (d) => (d < L1 ? r.thigh_l.clone().addScaledVector(this.limb[0].th, d / L1) : r.calf_l.clone().addScaledVector(this.limb[0].ca, (d - L1) / L2));
+    const thick = (this.thick = [0.18, 0.55, 1].map((f) => near(at(f * L1))).concat([0.3, 0.65, 0.95].map((f) => near(at(L1 + f * L2)))));
+    const slim = fem ? 0.95 : 0.87; thick[0] = Math.min(thick[0], thick[1] * 0.96) * slim; thick[1] *= slim + 0.04; // the flesh is hidden, so the cloth may press in a little
+    this.cloth = new Cloth({ skin: this.skin, rest: r.pelvis, waist: this.waistY, crotch: this.hipY - 0.1, len: this.waistY - (fem ? 0.06 : 0.12), full: fem ? 0.6 : 0.66, slim });
+    const edge = this.cloth.pleatEnd;
     const map = weave(2048, 1024, (c, w, h) => {
       c.fillStyle = look.lower; c.fillRect(0, 0, w, h);
       if (fem) { c.fillStyle = GOLD; for (let y = 0; y < 15; y++) for (let x = 0; x < 48; x++) { c.beginPath(); c.arc(w * (x + (y % 2) / 2) / 48, h * (0.05 + y * 0.055), 4, 0, 7); c.fill(); } }
-      border(c, 0, h * (fem ? 0.87 : 0.93), w, h * (fem ? 0.125 : 0.065), look.border, 'x');
-      if (!fem) { c.save(); border(c, w * 0.49, 0, w * 0.028, h * 0.99, look.border, 'y'); c.restore(); }
+      border(c, 0, h * (fem ? 0.87 : 0.935), w, h * (fem ? 0.125 : 0.06), look.border, 'x');
+      if (!fem) border(c, w * (edge + 0.004), 0, w * 0.03, h * 0.99, look.border, 'y'); // the free edge of the cloth, beside the pleats
     });
     // Skin that the cloth always covers is left out, so it can never show through.
-    const body = this.mesh.body.geometry, ix = body.index, keep = [], hid = (i) => /thigh|calf/.test(this.skin[i].bone) && this.skin[i].p.y > this.ankle + 0.2;
+    const body = this.mesh.body.geometry, ix = body.index, keep = [], hid = (i) => /pelvis|spine|thigh|calf/.test(this.skin[i].bone) && this.skin[i].p.y > this.ankle + 0.17 && this.skin[i].p.y < this.waistY - 0.035;
     for (let i = 0; i < ix.count; i += 3) { const q = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)]; if (!q.every(hid)) keep.push(...q); }
     body.setIndex(keep);
-    this.skirt = new THREE.Mesh(g, fabric({ map })); this.skirt.castShadow = this.skirt.receiveShadow = true; this.skirt.frustumCulled = false; this.inner.add(this.skirt);
+    this.skirt = new THREE.Mesh(this.cloth.geometry, fabric({ map })); this.skirt.castShadow = this.skirt.receiveShadow = true; this.skirt.frustumCulled = false; this.inner.add(this.skirt);
+    // the cloth rolled over at the waist
+    const ring = Array.from({ length: 40 }, (_, i) => { const a = (i / 40) * 2 * Math.PI, q = this.cloth.radius(this.waistY, a) + 0.001; return V(Math.sin(a) * q, this.waistY - r.pelvis.y - 0.006 + Math.sin(a * 3) * 0.002, Math.cos(a) * q); });
+    const roll = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ring, true), 120, fem ? 0.0065 : 0.0095, 10, true), fabric({ color: look.lower })); roll.castShadow = roll.receiveShadow = true; this.bone.pelvis.add(roll);
   }
-  hang() {
-    const { nu, nv, P: J, W, limb } = this, L1 = limb[0].th.length(), L2 = limb[0].ca.length(), len = this.waistY - (this.look.drape === 'saree' ? 0.055 : 0.1), ds = len / nv, fem = this.look.drape === 'saree';
-    const pel = J.pelvis, lean = V(0, -1, 0).applyQuaternion(W.pelvis), out = this.skirt.geometry.attributes.position, C = V(), rows = (this.rows ??= Array.from({ length: nv + 1 }, () => new Float32Array(ANG)));
-    const waist = V(0, this.waistY - this.rest.pelvis.y, 0).applyQuaternion(W.pelvis).add(pel), hipDrop = this.waistY - this.hipY, pelDepth = this.waistY - this.crotch;
-    const ring = new Float32Array((nu + 1) * 2), last = new Float32Array((nu + 1) * 2), ys = new Float32Array(nu + 1);
-    const px = new Float32Array(ANG + 1), pz = new Float32Array(ANG + 1), acc = new Float32Array(ANG + 1), yaw = Math.atan2(V(0, 0, 1).applyQuaternion(W.pelvis).x, V(0, 0, 1).applyQuaternion(W.pelvis).z);
-    for (let j = 0; j <= nv; j++) {
-      const s = j * ds, H = rows[j].fill(-1);
-      if (s < pelDepth + 0.06) {
-        const q = clamp(s / pelDepth) * 6, a = Math.min(5, Math.floor(q)), f = q - a; C.copy(waist).addScaledVector(lean, Math.min(s, pelDepth));
-        const turn = Math.round((yaw / (2 * Math.PI)) * ANG);
-        for (let i = 0; i < ANG; i++) { const k = (i + turn + ANG) % ANG; H[i] = lerp(this.pelvisRings[a][k], this.pelvisRings[a + 1][k], f) + C.x * NS[i][0] + C.z * NS[i][1]; }
-      }
-      const d = s - hipDrop;
-      if (d > 0.05) for (const k of [0, 1]) {
-        const sd = SIDE[k], q = clamp(d / (L1 + L2)) * 16, a = Math.min(15, Math.floor(q)), rad = lerp(this.legR[a], this.legR[a + 1], q - a) - 0.05 * (1 - smooth((d - 0.05) / 0.14));
-        if (d < L1) C.copy(J[`thigh_${sd}`]).lerp(J[`calf_${sd}`], d / L1); else C.copy(J[`calf_${sd}`]).lerp(J[`foot_${sd}`], clamp((d - L1) / L2));
-        for (let i = 0; i < ANG; i++) H[i] = Math.max(H[i], C.x * NS[i][0] + C.z * NS[i][1] + rad);
-      }
-      if (j) for (let i = 0; i < ANG; i++) H[i] = Math.max(H[i], rows[j - 1][i] - ds * (fem ? 0.16 : 0.12));
-      for (let n = 0; n < 2; n++) { const a = H[ANG - 1], b = H[0]; let p = a; for (let i = 0; i < ANG; i++) { const c = H[i], nx = i < ANG - 1 ? H[i + 1] : b; H[i] = Math.max(c, (p + 2 * c + nx) / 4); p = c; } }
-    }
-    // Cloth spans hollows between hip, knee and heel in a smooth line; it only ever moves outward from the body.
-    for (let n = 0; n < 14; n++) for (let i = 0; i < ANG; i++) { let p = rows[0][i]; for (let j = 1; j < nv; j++) { const c = rows[j][i]; rows[j][i] = Math.max(c, (p + rows[j + 1][i]) / 2); p = c; } }
-    for (let n = 0; n < 3; n++) for (let i = 0; i < ANG; i++) { let p = rows[0][i]; for (let j = 1; j < nv; j++) { const c = rows[j][i]; rows[j][i] = (p + 2 * c + rows[j + 1][i]) / 4 + 0.0006; p = c; } }
-    for (let j = 0; j <= nv; j++) {
-      const v = j / nv, H = rows[j];
-      for (let i = 0; i < ANG; i++) { const t = (H[(i + 1) % ANG] - H[(i + ANG - 1) % ANG]) / (4 * Math.PI / ANG), [x, z] = NS[i]; px[i] = H[i] * x - t * z; pz[i] = H[i] * z + t * x; }
-      px[ANG] = px[0]; pz[ANG] = pz[0]; acc[0] = 0; for (let i = 1; i <= ANG; i++) acc[i] = acc[i - 1] + Math.hypot(px[i] - px[i - 1], pz[i] - pz[i - 1]);
-      let k = 0; const total = acc[ANG];
-      for (let i = 0; i <= nu; i++) { const a = (i / nu) * total; while (k < ANG - 1 && acc[k + 1] < a) k++; const f = clamp((a - acc[k]) / (acc[k + 1] - acc[k] || 1)); ring[i * 2] = lerp(px[k], px[k + 1], f); ring[i * 2 + 1] = lerp(pz[k], pz[k + 1], f); }
-      for (let i = 0; i <= nu; i++) {
-        const u = i / nu, x = ring[i * 2], z = ring[i * 2 + 1];
-        if (!j) ys[i] = waist.y; else { const g = Math.hypot(x - last[i * 2], z - last[i * 2 + 1]); ys[i] -= Math.sqrt(Math.max(ds * ds * 0.2, ds * ds - g * g)); }
-        const p = (i || nu) - 1, n = (i % nu) + 1, tx = ring[n * 2] - ring[p * 2], tz = ring[n * 2 + 1] - ring[p * 2 + 1], tl = Math.hypot(tx, tz) || 1;
-        // folds: soft all round, and a bundle of tight pleats in front
-        const fr = Math.exp(-(((u - 0.5) / 0.055) ** 2)), grow = 0.15 + 0.85 * smooth(v * 1.3);
-        const soft = Math.sin(u * 2 * Math.PI * 17 + Math.sin(u * 23) * 1.3 + v * 0.8) * 0.6 + Math.sin(u * 2 * Math.PI * 7 + 1 + v * 1.5) * 0.7;
-        const dsp = grow * ((1 - fr) * 0.0085 * (soft + 1) + fr * 0.011 * (1.4 + Math.sin((u - 0.5) * 2 * Math.PI * 58))) + 0.006 * Math.exp(-(((v - 0.015) / 0.02) ** 2));
-        out.setXYZ(j * (nu + 1) + i, x + (tz / tl) * dsp, ys[i], z - (tx / tl) * dsp);
-        last[i * 2] = x; last[i * 2 + 1] = z;
-      }
-    }
-    out.needsUpdate = true; this.skirt.geometry.computeVertexNormals();
-    const nor = this.skirt.geometry.attributes.normal; // close the seam at the back
-    for (let j = 0; j <= nv; j++) { const a = j * (nu + 1), b = a + nu; const x = nor.getX(a) + nor.getX(b), y = nor.getY(a) + nor.getY(b), z = nor.getZ(a) + nor.getZ(b), l = Math.hypot(x, y, z) || 1; nor.setXYZ(a, x / l, y / l, z / l); nor.setXYZ(b, x / l, y / l, z / l); }
+  /** Lets the cloth follow the pose. Call once per film frame, in order; fresh starts again from a neat drape. swing: how far the person turned since the last frame. */
+  dress(fresh, swing = 0) {
+    if (!this.skirt) return;
+    const { P, W, thick } = this;
+    const legs = [0, 1].map((k) => { const s = SIDE[k], h = P[`thigh_${s}`], n = P[`calf_${s}`], f = P[`foot_${s}`], b = P[`ball_${s}`], mix = (a, c, t, r) => [...a.clone().lerp(c, t).toArray(), r], heel = V(0, -0.035, -0.032).applyQuaternion(W[`foot_${s}`]).add(f);
+      return [mix(h, n, 0.18, thick[0]), mix(h, n, 0.55, thick[1]), mix(n, f, 0, thick[2]), mix(n, f, 0.3, thick[3]), mix(n, f, 0.65, thick[4]), mix(n, f, 0.95, Math.max(0.046, thick[5])), [...heel.toArray(), 0.046], mix(f, b, 0.5, 0.046), mix(b, b, 0, 0.038), [...V(0, -0.005, 0.085).applyQuaternion(W[`ball_${s}`]).add(b).toArray(), 0.03]]; });
+    this.cloth.step({ q: W.pelvis, p: P.pelvis }, legs, { fresh, swing: -swing * 0.3 });
   }
 
   // ---- ornaments, each fixed to the bone it moves with
@@ -382,7 +341,11 @@ export class Human {
       // rolling over the ball of the foot, or the heel
       const ball = V(0, L.ft.y, L.ft.z), at = V(x, this.ankle, z + 0.0);
       if (pitch > 0) { const q = ball.clone().applyAxisAngle(V(1, 0, 0), pitch); at.y += ball.y - q.y; at.z += ball.z - q.z; } else { const h = V(0, -this.ankle, -0.045), q = h.clone().applyAxisAngle(V(1, 0, 0), pitch); at.y += h.y - q.y; at.z += h.z - q.z; }
-      at.y += up; if (over) { const g = Math.max(over(at.z), over(at.z + heel) * 0.9); at.y += g * (ph < ST ? 1 : 1.25); }
+      at.y += up;
+      if (over) { // a planted foot keeps the height of the spot it stands on; a moving one goes from spot to spot in one smooth arc that clears what is between
+        const spot = (q) => Math.max(over(q), over(q + heel) * 0.9);
+        if (ph < ST) at.y += spot(stance(ph)); else { const u = (ph - ST) / (1 - ST), A = stance(ST) - S * (ph - ST), B = stance(0) + S * (1 - ph), a = spot(A), b = spot(B), top = Math.max(...[0.2, 0.35, 0.5, 0.65, 0.8].map((f) => spot(lerp(A, B, f)))); at.y += lerp(a, b, smooth(u)) + Math.sin(Math.PI * u) ** 2 * Math.max(0, top - Math.min(a, b)) * 0.75; }
+      }
       let yaw = sg * lerp(0.16, 0.1, amp);
       if (k === 1 && step) { at.y += step * 0.26; at.z += step * 0.42; pitch = Math.sin(step * Math.PI) * 0.5 + step * 0.12; }
       if (turn !== undefined && turn > 0 && turn < 1) {
@@ -414,6 +377,5 @@ export class Human {
       aa_02: talk * 0.34 * Math.max(0, Math.sin(t * 11 + Math.sin(t * 3.1) * 2)), ow_08: talk * 0.3 * Math.max(0, Math.sin(t * 7.3 + 1)), jawOpen: talk * 0.12 };
     for (const q of Object.values(this.mesh)) if (q.morphTargetDictionary) for (const n in m) { const i = q.morphTargetDictionary[n]; if (i !== undefined) q.morphTargetInfluences[i] = m[n]; }
     for (const n of ['eye_l', 'eye_r']) this.bone[n].quaternion.copy(E(down * 0.32, lookSide * 0.3 + Math.sin(t * 0.9) * 0.02, 0));
-    if (this.skirt) this.hang();
   }
 }
