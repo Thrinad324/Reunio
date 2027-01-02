@@ -24,6 +24,13 @@ jobs:
         run: for f in $(git ls-files 'api/*.js' 'lib/*.js' 'public/*.js'); do node --check "$f" || exit 1; done
       - name: Run test suite
         run: npm test
+      - name: Type-check and rebuild the 3D scene
+        if: matrix.node == 22
+        run: |
+          npm ci
+          npm run typecheck
+          npm run build:3d
+          test -z "$(git status --porcelain public/3d)" || { echo "public/3d is out of date: run 'npm run build:3d' and commit it"; git status --short public/3d; exit 1; }
       - name: Coverage report
         if: matrix.node == 22
         run: npm run test:coverage

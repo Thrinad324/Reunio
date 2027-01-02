@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="/theme.css">
   <script defer src="/ui.js"></script>
   <script defer src="/app.js"></script>
+  <script type="module" src="/3d/main.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -50,13 +51,14 @@
           <div class="stat"><strong id="stat-rate">—</strong><span>RECOVERY RATE</span></div>
         </div>
       </div>
-      <div class="hero-art" role="img" aria-label="Illustration: a backpack connected to photo details and private ownership clues">
+      <div class="hero-art" data-scene3d role="img" aria-label="Illustration: a backpack connected to photo details and private ownership clues">
         <div class="hero-art-top"><span>THE LOST & FOUND DETECTIVE DESK</span><span class="hero-status">READY TO HELP</span></div>
         <div class="hero-orbit"></div>
         <div class="hero-item" aria-hidden="true"><span>🎒</span></div>
         <div class="hero-float float-left"><span class="mini-label">01 / PHOTO</span><strong>Visual details</strong><small>Item · brand · colour</small></div>
         <div class="hero-float float-right"><span class="mini-label">02 / OWNERSHIP</span><strong>Private clues</strong><small>Only the true owner can confirm</small></div>
         <div class="hero-caption"><span>LESS SEARCHING. MORE REUNITING.</span><strong>Every clue has a place.</strong></div>
+        <div class="scene-loader" aria-hidden="true"></div>
       </div>
     </section>
 

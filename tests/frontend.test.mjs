@@ -109,6 +109,24 @@ function loadUi(fetchImpl) {
   return window.ReunioUI;
 }
 
+test('the 3D scene is built, lazy and has a static fallback', () => {
+  const html = read('index.html');
+  assert.match(html, /<script type="module" src="\/3d\/main\.js"><\/script>/);
+  assert.match(html, /class="hero-art" data-scene3d role="img" aria-label="[^"]+"/);
+  assert.match(html, /class="hero-item"/, 'the illustration must stay in the HTML as the fallback');
+
+  const dir = path.join(publicDir, '3d');
+  const entry = read('3d/main.js');
+  assert.ok(entry.length < 4096, 'the entry must stay tiny; three.js belongs in lazy chunks');
+  for (const file of readdirSync(dir).filter(name => name.endsWith('.js'))) {
+    const source = read('3d/' + file);
+    for (const [, chunk] of source.matchAll(/(?:from|import)\s*\(?"\.\/([^"]+\.js)"/g)) {
+      assert.ok(existsSync(path.join(dir, chunk)), `${file} loads ${chunk}, which does not exist`);
+    }
+  }
+  for (const file of ['draco_wasm_wrapper.js', 'draco_decoder.wasm']) assert.ok(existsSync(path.join(dir, 'draco', file)), file);
+});
+
 test('ui.js escapes HTML so user text can never inject markup', () => {
   const ui = loadUi();
   assert.equal(ui.escapeHTML('<img src=x onerror="alert(1)">'), '&lt;img src=x onerror=&quot;alert(1)&quot;&gt;');

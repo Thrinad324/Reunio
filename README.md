@@ -37,7 +37,7 @@ Reunio is a campus lost-and-found app that reunites items with their owners. A f
 ## Testing
 
 ```bash
-npm test               # 109 tests, Node 20+ built-in runner, no dependencies to install
+npm test               # 110 tests, Node 20+ built-in runner, no dependencies to install
 npm run test:coverage  # line/branch/function coverage for lib/ and api/
 ```
 
@@ -77,9 +77,11 @@ Several tests are regression tests for bugs found by testing with real photos an
 ## Architecture
 
 ```
-public/       Static front end (no build step): index, dashboard, login, help, admin, privacy, terms
+public/       Static front end: index, dashboard, login, help, admin, privacy, terms
+  3d/         Built 3D hero scene (generated from src/, committed because the hosts run no build)
   ui.js       Shared helpers: API client, accessible modal, toast, auth loader, escaping
   vercel.json Vercel config: rewrites /api and /__hatchable to Hatchable, security headers
+src/          3D hero scene source: main (lazy entry), scene, scene/{desk,studio,choreography,assets}
 api/          One file per endpoint (Hatchable functions), each declaring `access`
 lib/          Shared modules: agents (matching), review (AI reviewer), vision (Gemini),
               verification, security (CSRF, limits, policy), privacy, report-rules, images, crypto
@@ -102,6 +104,19 @@ tests/        node:test suites and the Hatchable stub
 | `sensitive_categories` | ID, wallet, cards, passport, Aadhaar, licence | Excluded from listings and AI |
 | `trusted_origins` | `reunio-gamma.vercel.app` | Front ends allowed to send mutations |
 | `identify_daily_limit`, `report_daily_limit`, … | `20`, `10`, … | Abuse limits |
+
+## 3D hero scene
+
+The home page hero is a three.js scene (a found backpack with its claim tag) moved by GSAP ScrollTrigger and Lenis. It loads after the page is usable. The original illustration stays for Save-Data, missing WebGL or a lost GPU context, and reduced motion gets a single still frame.
+
+```bash
+npm install          # only needed to change the scene; the app itself has no runtime dependencies
+npm run dev:3d       # rebuild public/3d on save
+npm run typecheck
+npm run build:3d     # then commit public/3d with your change
+```
+
+To show a model instead of the built-in backpack, put a `.glb` (Draco supported) in `public/models/` and add `data-model="/models/item.glb"` next to `data-scene3d` in `public/index.html`. Rules for 3D work are in `.claude/skills/3d-motion/SKILL.md`.
 
 ## Deployment
 
