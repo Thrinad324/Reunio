@@ -42,7 +42,7 @@ const shots: Shot[] = [
   { cue: 'means-0.05', pos: [0.9, 31, 7.5], target: [1.0, 0, 2.3], fov: 44, blur: 0.05, drift: 0.04, dollyZoom: { toFov: 54, from: 'that', over: 1.8 } },
   { cue: 'ask', pos: [-1.9, 2.0, 16.8], target: [0.5, 3.9, 4], fov: 51, blur: 0.3 },
   { cue: 'you', pos: [6.6, 2.2, 7.9], target: [4.45, 1.1, -0.6], fov: 36, blur: 0.5, drift: 0.07 },
-  { cue: 'orr', pos: [8.0, 2.1, 3.9], target: [4.5, 1.15, -1.1], fov: 42, blur: 0.5 },
+  { cue: 'orr', pos: [8.0, 2.1, 3.9], target: [5.05, 1.15, -1.5], fov: 42, blur: 0.5 },
 ];
 
 const World = ({ people }: { people: People }) => {
