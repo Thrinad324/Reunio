@@ -3,6 +3,7 @@
 // Faces +z. Index 0 is the person's left side (+x), 1 the right.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion();
 const E = (x, y, z, o = 'YXZ') => Q().setFromEuler(new THREE.Euler(x, y, z, o));
@@ -55,9 +56,11 @@ export class Human {
     this.look = look;
     this.g = new THREE.Group();
     this.inner = new THREE.Group(); this.inner.scale.setScalar(look.scale ?? 1.07); this.g.add(this.inner);
-    this.inner.add(gltf.scene); gltf.scene.updateMatrixWorld(true);
+    // A copy, so the loaded file stays as it was and the world can be built from it again.
+    const scene = clone(gltf.scene); scene.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); if (o.name === 'body') o.geometry = o.geometry.clone(); } });
+    this.inner.add(scene); scene.updateMatrixWorld(true);
     this.bone = {}; this.rest = {}; this.off = {}; this.mesh = {};
-    gltf.scene.traverse((o) => {
+    scene.traverse((o) => {
       if (o.isBone) { this.bone[o.name] = o; this.off[o.name] = o.position.clone(); if (o.quaternion.angleTo(Q()) > 1e-3) throw new Error(`bone ${o.name} is not upright at rest`); }
       if (o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = o.receiveShadow = true; this.mesh[o.name] = o; }
     });
