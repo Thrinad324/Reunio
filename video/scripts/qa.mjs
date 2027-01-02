@@ -1,5 +1,6 @@
 // Storyboard check: npm run qa -- <slug>
 // Renders a frame after every spoken cue and between beats, measures the labels,
+// Add cue names to re-check only those after a small fix: npm run qa -- <slug> start front
 // checks pacing and camera motion, and writes out/<slug>/storyboard.jpg to look at.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -7,10 +8,11 @@ import path from 'node:path';
 import { openBrowser, renderStill } from '@remotion/renderer';
 import { browser, open, root } from './common.mjs';
 
-const slug = process.argv[2];
+const [slug, ...only] = process.argv.slice(2);
 const { timing, serveUrl, composition, inputProps } = await open(slug, { qa: true });
 const { fps, width, height, durationInFrames } = composition;
-const dir = path.join(root, 'out', slug, 'storyboard');
+const dir = path.join(root, 'out', slug, only.length ? 'recheck' : 'storyboard');
+for (const c of only) if (!(c in timing.cues)) throw new Error(`No cue called "${c}"`);
 rmSync(dir, { recursive: true, force: true });
 mkdirSync(dir, { recursive: true });
 
@@ -22,7 +24,7 @@ moments.forEach(([name, s], i) => {
   wanted.set(`${name}-held`, Math.round((s + (next - s) * 0.85) * fps));
 });
 wanted.set('last', durationInFrames - 1);
-const jobs = [...wanted].map(([name, frame], i) => ({ name, frame: Math.min(frame, durationInFrames - 1), file: path.join(dir, `${String(i).padStart(2, '0')}-${name}.jpg`) }));
+const jobs = [...wanted].filter(([name]) => !only.length || only.includes(name.replace(/-(in|held)$/, ''))).map(([name, frame], i) => ({ name, frame: Math.min(frame, durationInFrames - 1), file: path.join(dir, `${String(i).padStart(2, '0')}-${name}.jpg`) }));
 
 const problems = [], reports = [];
 const queue = [...jobs];
@@ -62,13 +64,13 @@ timing.words.slice(1).forEach((w, i) => { const gap = w.start - timing.words[i].
 if (timing.words[0].start > 0.6) problems.push('the voice starts late');
 if (timing.duration - timing.words.at(-1).end > 2) problems.push('more than 2 s of silence at the end');
 
-const sheet = path.join(root, 'out', slug, 'storyboard.jpg');
+const sheet = path.join(root, 'out', slug, only.length ? 'recheck.jpg' : 'storyboard.jpg');
 const inputs = jobs.flatMap((j) => ['-i', j.file]);
 const cols = width > height ? 3 : 7, cell = width > height ? 640 : 300, rowH = Math.round(cell * height / width);
 const scaled = jobs.map((_, i) => `[${i}]scale=${cell}:${rowH}[s${i}]`).join(';');
 const layout = jobs.map((_, i) => `${(i % cols) * cell}_${Math.floor(i / cols) * rowH}`).join('|');
 execFileSync('ffmpeg', ['-v', 'error', '-y', ...inputs, '-filter_complex', `${scaled};${jobs.map((_, i) => `[s${i}]`).join('')}xstack=inputs=${jobs.length}:layout=${layout}:fill=black`, '-frames:v', '1', sheet]);
-writeFileSync(path.join(root, 'out', slug, 'qa.json'), JSON.stringify({ problems, reports }, null, 1));
+writeFileSync(path.join(root, 'out', slug, only.length ? 'recheck.json' : 'qa.json'), JSON.stringify({ problems, reports }, null, 1));
 console.log(`${jobs.length} frames in order: ${jobs.map((j) => j.name).join(', ')}`);
 if (timing.engine === 'draft') console.log('NOTE: this uses the draft voice. Narrate with a real voice before delivery.');
 console.log(problems.length ? `${problems.length} problem(s):\n- ${[...new Set(problems)].join('\n- ')}` : 'Measured checks pass. Now look at the storyboard: crossing geometry, focus and lighting need eyes.');

@@ -41,21 +41,25 @@ def step():
 SA, scale = 146.83, [1, 9/8, 5/4, 3/2, 5/3, 2, 9/4, 5/2]
 for i, t in enumerate(np.arange(0, D, .82)):
     add(pluck([SA * .75, SA, SA, SA / 2][i % 4], 4.5, .6, 1), t, .055, [-.25, .1, .25, -.05][i % 4], .5)
-phrases = [('hook', .1, [0, 2, 3, 4]), ('why', .2, [2, 3, 4, 5]), ('peetham', 0, [5, 4, 3, 2]), ('name', 0, [3, 4, 5, 7]), ('nocross', .2, [4, 3, 2]), ('start', 0, [0, 2, 3]),
-           ('walk', .3, [2, 3, 4, 3, 2]), ('halt', .1, [3, 2, 0]), ('back', .2, [5, 4, 3, 2, 0]), ('second', .2, [3, 4, 5, 4]), ('home', .2, [2, 3, 4, 5]), ('done', .2, [4, 5]), ('moon', .5, [0, 1, 2, 3, 4, 5, 6, 7]), ('end', .3, [5, 4, 3, 2]), ('last', 1.6, [3, 2, 1, 0])]
+phrases = [('hook', .1, [0, 2, 3, 4]), ('crowd', .2, [3, 4, 3, 2]), ('mystery', .2, [4, 3, 2, 0]), ('source', .1, [2, 3, 4, 5]), ('chapter', 0, [5, 4, 3]), ('sage', .1, [0, 1, 2, 3, 4, 5]), ('nocut', .3, [4, 3, 2, 3]),
+           ('secret', .2, [2, 3, 4, 5]), ('offer', .2, [5, 4, 3, 2]), ('name', 0, [3, 4, 5, 7]), ('wrong', .1, [4, 3, 2]), ('start', 0, [0, 2, 3]), ('walk', .2, [2, 3, 4, 3, 2]), ('halt', .1, [3, 2, 0]), ('same', .1, [5, 4, 3, 2, 0]),
+           ('far', .3, [3, 4, 5, 4]), ('home', .2, [2, 3, 4, 5]), ('others', 0, [0, 1, 2, 3]), ('that', 0, [0, 1, 2, 3, 4, 5, 6, 7]), ('ask', .1, [5, 4, 3]), ('you', .3, [2, 3, 4, 3]), ('turned', .9, [3, 2, 1, 0])]
 for name, off, notes in phrases:
     for j, k in enumerate(notes): add(pluck(SA * 2 * scale[k], 2.4, .75), cue[name] + off + j * .27, .08, .15 * (-1) ** j, .6)
-for name, off, g in [('hook', 0, .07), ('name', -.05, .06), ('start', .1, .07), ('done', .2, .07), ('moon', 2.3, .05)]: add(bell(392, 5), cue[name] + off, g, .2, .8)
+for name, off, g in [('hook', 0, .07), ('source', 0, .05), ('secret', 0, .06), ('name', -.05, .06), ('start', .1, .07), ('moon', 1.0, .06)]: add(bell(392, 5), cue[name] + off, g, .2, .8)
+for name in ('cross', 'crossed'):
+    for j in range(3): add(bell(104, 2.2), cue[name] - .9 + j * .95, .05, 0, .5)
 
 noise = rng.normal(size=N)
 bubble = band(noise, 500, 2600) * (1 + .5 * np.sin(2 * np.pi * np.cumsum(5 + 3 * low(rng.normal(size=N), 2) * 30) / SR))
 grid = np.arange(N) / SR
-water = np.interp(grid, [0, cue['stop'], cue['why'], cue['pour'], cue['pour'] + .4, cue['wall'], cue['drain'], cue['sacred'] + .6, cue['how'], cue['how'] + .8, cue['halt'] - .5, cue['halt'], cue['back'], cue['back'] + .8, cue['last'], cue['last'] + .6, D],
-                  [.2, .8, .1, .1, .7, .9, .8, 1, .7, .15, .15, .7, .7, .1, .1, .7, .5])
+level = [('hook', 0, .2), ('line', -.3, .25), ('line', 0, .8), ('mystery', 0, .9), ('source', -.1, .9), ('source', .1, 0), ('pour', .5, 0), ('pour', .9, .6), ('wall', .4, .7), ('wall', .8, 1), ('sacred', .5, 1), ('start', 0, .6), ('start', .4, .15),
+         ('reach', .8, .15), ('reach', 1, .8), ('back', .6, .8), ('back', .9, .15), ('you', -.1, .1), ('you', .2, .7), ('orr', 1, .8)]
+water = np.interp(grid, [cue[c] + o for c, o, _ in level], [v for *_, v in level])
 for c in (0, 1): dry[:, c] += np.roll(bubble, c * 900) * water * .022
 crickets = band(rng.normal(size=N), 4200, 5200) * np.clip(np.sin(2 * np.pi * 17 * grid), 0, 1) * np.clip(np.sin(2 * np.pi * .45 * grid), 0, 1)
 dry += np.stack([crickets, np.roll(crickets, 7000)], 1) * .006
-for a, b in [('hook', 'stop'), ('walk', 'halt'), ('back', 'home'), ('home', 'done')]:
+for a, b in [('crowd', 'mystery'), ('front', 'halt'), ('back', 'home'), ('home', 'means'), ('you', 'orr')]:
     for i, t in enumerate(np.arange(cue[a] + .4, cue[b] - .2, .36)): add(step(), t, .09, .1 * (-1) ** i, .15)
 
 t = T(2.6)

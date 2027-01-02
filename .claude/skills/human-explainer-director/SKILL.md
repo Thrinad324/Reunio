@@ -55,7 +55,7 @@ Passing is not enough. Open `out/<slug>/storyboard.jpg` **and** single full-size
 - Geometry: nothing cuts through anything else, flickers, or floats. Look midway through movements too; render one with `npx remotion still <slug> out/mid.jpg --frame=<n>`.
 - Framing: the thing being talked about is the sharpest, clearest thing in the frame.
 
-Fix, run it again, look again. Export only from a clean pass.
+Fix, run it again, look again. After a fix that touches one or two moments, `npm run qa -- <slug> <cue> <cue>` re-checks only those. Export only from a clean pass.
 
 ## Workflow
 
@@ -85,6 +85,7 @@ After rendering, run `ffprobe` on the MP4 to confirm picture, sound and length, 
 |---|---|---|
 | `edge` (default) | network access to `speech.platform.bing.com` | English and many others, including Telugu: `te-IN-ShrutiNeural`, `te-IN-MohanNeural` |
 | `elevenlabs` | network access and a key for `api.elevenlabs.io` | Set `"engine"`, and the voice id as `"voice"` |
+| `recording` | the person's own audio file, and the Edge voices | They supply a voiceover. Put the file next to `script.json`, set `"recording"`, and list two same-language `"guideVoices"` used only to find each word. The script must be exactly what is spoken. Each new beat should start at a real pause |
 | `draft` | nothing | Robotic. Only for blocking out timing |
 
 Set `engine` and `voice` in `script.json`. If a voice fails, say so and stop. Never deliver the draft voice as a finished video: `render` refuses it without `--draft`, which names the file `-draft`. A new voice changes every timing, so run the check again.

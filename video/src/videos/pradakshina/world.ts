@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { at, ease, ramp, type Timing } from '../../kit/timing';
 import { Doll } from '../../models/doll.js';
 import { makeGrove } from '../../models/grove.js';
+import { makeHermitage } from '../../models/hermitage.js';
+import { makeManuscript } from '../../models/palmleaf.js';
 import { Bag, box, clamp, lathe, lerp, M, mat, mould, NOISE, rng, sph, tor, tube } from '../../models/sculpt.js';
 import { C, CUT, deepam, diya, INSIDE, makeChannel, makeLinga, makeNandi, makeTemple, MATS } from '../../models/temple.js';
 import { waterMat } from '../../models/water.js';
@@ -118,6 +120,8 @@ export const createWorld = (gl: THREE.WebGLRenderer, timing: Timing) => {
   [[-60, 17, '#3a3050', 1], [-50, 9, '#2a2a3c', 4]].forEach(([z, h, c, s]) => root.add(hills(Number(z), Number(h), String(c), Number(s))));
 
   // ---- courtyard
+  const court = new THREE.Group();
+  root.add(court);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 30).rotateX(-Math.PI / 2), mat('ground', { key: 'floor', map: floorTexture(), vertexColors: false, roughness: 0.55 }));
   ground.position.z = 2; ground.receiveShadow = true;
   const yard = new Bag();
@@ -135,18 +139,18 @@ export const createWorld = (gl: THREE.WebGLRenderer, timing: Timing) => {
   const inner = deepam(1.35);
   yard.addBag(inner, M(-1.8, 0.35, -1.7)); yard.addBag(inner, M(1.8, 0.35, -1.7));
   yard.add(box(5.1, 0.34, 1.5), C.stone!, 'stone', M(0, 0.17, 0.72)); // the sanctum floor stays when the shrine is sliced
-  root.add(ground, yard.build(MATS), makeGrove(MATS));
+  court.add(ground, yard.build(MATS), makeGrove(MATS));
 
   // ---- shrine
   const temple = makeTemple(), nandi = makeNandi();
   nandi.position.set(0, 0, 5.75); nandi.scale.setScalar(0.72);
-  root.add(temple.group, makeLinga(), makeChannel(), nandi);
+  court.add(temple.group, makeLinga(), makeChannel(), nandi);
   // Dhara patra: the copper vessel that drips over the lingam.
   const pot = new Bag();
   pot.add(lathe([[0.02, -0.3], [0.05, -0.28], [0.2, -0.08], [0.26, 0.06], [0.24, 0.17], [0.28, 0.2], [0.25, 0.2], [0.2, 0.15]], 32), '#b8764a', 'gold');
   for (const a of [0, 2.1, 4.2]) pot.add(tube([[Math.sin(a) * 0.25, 0.18, Math.cos(a) * 0.25], [Math.sin(a) * 0.1, 0.34, Math.cos(a) * 0.1], [0, 0.45, 0]], 0.012, 10, 5), C.gold!, 'gold');
   const vessel = pot.build(MATS);
-  vessel.position.y = 2.42; root.add(vessel);
+  vessel.position.y = 2.42; court.add(vessel);
 
   // ---- water
   const stream = new THREE.Mesh(tube([[0, 2.14, 0], [0, 2.06, 0], [0, 1.98, 0], [0, 1.9, 0]], 0.03, 16, 10), waterMat({ sp: 2.6, sc: [4, 2] }));
@@ -171,13 +175,13 @@ export const createWorld = (gl: THREE.WebGLRenderer, timing: Timing) => {
     return new THREE.Mesh(g.translate(7.45, 0.13, 0), waterMat({ sp: 0.35, sc: [4, 3] }));
   })();
   const waters = [stream, sheet, onPitha, fall, canal, pool];
-  root.add(...waters);
+  court.add(...waters);
 
   // ---- flowers on the water
   const petals = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 7, 5).scale(0.5, 0.1, 0.34), new THREE.MeshStandardMaterial({ roughness: 0.7 }), 40);
   const pr = rng(77), seeds = Array.from({ length: 40 }, () => [pr(), pr(), pr()] as const), tint = new THREE.Color();
   seeds.forEach((_, i) => petals.setColorAt(i, tint.set(['#f59a14', '#f7cf2a', '#e0442a', '#fff3dc'][i % 4]!)));
-  petals.frustumCulled = false; root.add(petals);
+  petals.frustumCulled = false; court.add(petals);
 
   // ---- lamps
   const spots: [number, number, number, number][] = [[-6.6, 2.78, 9.4, 1.6], [6.6, 2.78, 9.4, 1.6], [-1.8, 1.83, -1.7, 1.2], [1.8, 1.83, -1.7, 1.2]];
@@ -187,15 +191,22 @@ export const createWorld = (gl: THREE.WebGLRenderer, timing: Timing) => {
   for (let i = -3; i <= 3; i++) light(i * 1.3, 0, BACK - 1.25);
   for (const x of [-4, -2.9, -1.8, 1.8, 2.9, 4]) light(x, 0, FRONT + 1.25);
   for (const s of [-1, 1]) { light(s * 1.6, 0.35, 4.4); light(s * 2.5, 0.35, 2.72); for (const x of [3.3, 5.6, 6.3]) light(x, 0, s * 0.66); }
-  root.add(clay.build(MATS));
-  const flames = new THREE.InstancedMesh(lathe([[0, 0], [0.035, 0.03], [0.045, 0.075], [0.03, 0.14], [0.01, 0.2], [0, 0.23]], 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 2.3, 0.55), fog: false }), spots.length);
-  flames.frustumCulled = false; root.add(flames);
+  court.add(clay.build(MATS));
+  const burn = (group: THREE.Group, list: number[][]) => {
+    const mesh = new THREE.InstancedMesh(lathe([[0, 0], [0.035, 0.03], [0.045, 0.075], [0.03, 0.14], [0.01, 0.2], [0, 0.23]], 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 2.3, 0.55), fog: false }), list.length);
+    mesh.frustumCulled = false; group.add(mesh);
+    return (t: number) => {
+      if (!group.visible) return;
+      list.forEach(([x = 0, y = 0, z = 0, s = 1], i) => { const a = Math.sin(t * 11 + i * 2.1) * 0.5 + Math.sin(t * 17.3 + i * 5) * 0.3; mesh.setMatrixAt(i, M(x, y, z, a * 0.1, 0, Math.sin(t * 5 + i * 1.7) * 0.12, s * (1 + a * 0.08), s * (1 + a * 0.16), s * (1 + a * 0.08))); });
+      mesh.instanceMatrix.needsUpdate = true;
+    };
+  };
 
   // ---- footprints of light: three stretches, in the order they are walked
   const STEP = 0.52, print = footprint();
   const stretch = (from: number, to: number, lane: number, color: THREE.Color) => {
     const n = Math.floor(Math.abs(to - from) / STEP), mesh = new THREE.InstancedMesh(print, new THREE.MeshBasicMaterial({ color, fog: false }), n), dir = Math.sign(to - from);
-    mesh.frustumCulled = false; root.add(mesh);
+    mesh.frustumCulled = false; court.add(mesh);
     return (done: number, glow = 1) => {
       mesh.visible = done > 0 && glow > 0;
       (mesh.material as THREE.MeshBasicMaterial).color.copy(color).multiplyScalar(glow);
@@ -212,12 +223,30 @@ export const createWorld = (gl: THREE.WebGLRenderer, timing: Timing) => {
   (print as THREE.BufferGeometry).computeBoundingSphere();
 
   const trail = new THREE.Mesh(trailGeometry(), new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide, fog: false, vertexColors: true }));
-  trail.frustumCulled = false; root.add(trail);
+  trail.frustumCulled = false; court.add(trail);
+
+  // ---- the book and the hermitage stand where the temple does; only one set is shown at a time
+  const book = makeManuscript([['శివరహస్యం', 150], ['ఉగ్రఖండం', 150], ['ఇరవై ఆరవ అధ్యాయం', 122], ['అగస్త్య మహర్షి', 134]]), ashram = makeHermitage();
+  const lit = (group: THREE.Group, list: number[][]) => {
+    const b = new Bag();
+    list.forEach(([x = 0, y = 0, z = 0, k = 1]) => b.addBag(dish, M(x, y, z, 0, 0, 0, k)));
+    group.add(b.build(MATS));
+    return burn(group, list.map(([x = 0, y = 0, z = 0, k = 1]) => [x, y + 0.08 * k, z, k]));
+  };
+  root.add(book.group, ashram.group);
+  const fires = [burn(court, spots), lit(book.group, book.flames), lit(ashram.group, ashram.flames)];
 
   // ---- people
   const hero = new Doll({ cloth: '#f4ecd8', border: '#c9962b', shawl: '#9c2230', skin: '#b67a4c', vib: 1 });
   const friend = new Doll({ fem: 1, cloth: '#1f6f62', border: '#e0a12e', blouse: '#a3264a', skin: '#c98a5c' });
-  root.add(hero.g, friend.g);
+  const crowd = [
+    new Doll({ cloth: '#f0c46a', border: '#a3261f', shawl: '#2c5b9a', skin: '#9c6440', stache: 1 }),
+    friend,
+    new Doll({ cloth: '#dfe6ee', border: '#2c5b9a', shawl: '#d8862a', skin: '#c98a5c', vib: 1 }),
+    new Doll({ fem: 1, cloth: '#c0702a', border: '#8e1f4a', blouse: '#5b2a7e', skin: '#b97a4e' }),
+    new Doll({ cloth: '#efe0c4', border: '#1f6f62', shawl: '#1f6f62', skin: '#d39a6c' }),
+  ];
+  court.add(hero.g, ...crowd.map((d) => d.g));
 
   // ---- light
   const key = new THREE.DirectionalLight('#ffb98a', 2.1);
@@ -241,55 +270,100 @@ export const createWorld = (gl: THREE.WebGLRenderer, timing: Timing) => {
   };
   const turned = (t: number, cue: string) => ramp(timing, t, cue, 0.6);
 
+  const between = (t: number, a: string, b: string) => t >= T(a) && t < T(b);
+  const lamps = { court: warm.map((l) => [...l.position.toArray(), l.intensity]), book: [[-2.2, 1.5, -2.2, 8], [2.2, 1.5, 2.2, 8], [0, 3.5, 0, 5], [-2.2, 1.2, 2.4, 5], [2.2, 1.2, -2.4, 5]], ashram: [[-2.2, 1.8, 2.2, 5], [2.3, 1.9, 1.8, 4.5], [0, 1.0, 2.6, 1.5], [-2.8, 1.8, -0.8, 3], [2.8, 1.8, -1, 3]] };
+
   const update = (t: number) => {
     (heavens.material as THREE.ShaderMaterial).uniforms.tm!.value = t;
+    const set = between(t, 'source', 'sage') ? 'book' : between(t, 'sage', 'secret') ? 'ashram' : 'court';
+    court.visible = set === 'court'; book.group.visible = set === 'book'; ashram.group.visible = set === 'ashram';
+    warm.forEach((l, i) => { const [x = 0, y = 0, z = 0, k = 0] = lamps[set][i]!; l.position.set(x, y, z); l.intensity = k * (1 + 0.04 * Math.sin(t * 13 + i * 2)); });
+    key.intensity = set === 'court' ? 2.1 : set === 'book' ? 1.1 : 1.5;
+    for (const f of fires) f(t);
+
+    if (set === 'book') {
+      const { leaves } = book, o = ramp(timing, t, 'source+0.7', 1.7), words = ['book', 'khanda', 'chapter', 'sage-0.6'];
+      leaves.cord.visible = t < T('source+0.65');
+      leaves.cover.position.set(0, 0.15 + o * 0.25 + Math.sin(Math.PI * o) * 0.5, lerp(0, -2.3, o));
+      leaves.forEach(({ g, m }, i) => {
+        const k = ramp(timing, t, `source+${(0.75 + i * 0.13).toFixed(2)}`, 1.4), now = ramp(timing, t, words[i]!, 0.3), past = words[i + 1] ? ramp(timing, t, words[i + 1]!, 0.5) : 0;
+        g.position.set(Math.sin(i * 3) * 0.05 * k, 0.13 - i * 0.035 + Math.sin(Math.PI * k) * (0.55 - i * 0.1), lerp(0, -1.32 + i * 0.86, k));
+        g.rotation.y = Math.sin(i * 5 + 1) * 0.018 * k;
+        m.emissiveIntensity = 0.38 * now * (1 - 0.6 * past);
+      });
+      return;
+    }
+    if (set === 'ashram') {
+      const { sage, students, ring } = ashram, a = ramp(timing, t, 'sage+0.3', 1) - ramp(timing, t, 'clear+0.7', 0.8), b = ramp(timing, t, 'nocut', 0.5) * (1 - ramp(timing, t, 'nocut+1.6', 0.6));
+      sage.body.rotation.set(0.05 + 0.03 * Math.sin(t * 1.3), 0.05 * Math.sin(t * 0.9), 0);
+      sage.reach(1, -0.34, 1.22 + 0.2 * a + Math.sin(t * 4.2) * 0.03, 0.42 + b * 0.1, [0.6, -0.5, -0.3], [Math.PI - 0.2, 0.25, 0.1]);
+      sage.reach(0, 0.26, 1.02, 0.4, [0.6, -0.5, -0.3], [-Math.PI / 2 + 0.2, 0, 0]);
+      sage.head.rotation.set(0.14 - 0.08 * a + Math.sin(t * 2.1) * 0.025, 0.14 * Math.sin(t * 0.8), 0.03 * Math.sin(t * 1.7));
+      sage.expr({ blink: (t / 3.3) % 1 < 0.045 ? 1 : 0, ly: 0.5 });
+      students.forEach((d, i) => { d.body.rotation.set(0.04 + 0.03 * Math.sin(t * 1.1 + i * 2), 0, 0); d.head.rotation.set(-0.1 + 0.07 * Math.sin(t * 1.9 + i * 2) * ramp(timing, t, 'nocut', 0.5), 0, 0.05 * Math.sin(t + i)); });
+      // The ring of light goes round the small lingam and stops short of closing.
+      ring.b.value = ease((t - T('teach-0.5')) / (T('nocut') - T('teach-0.5'))) * 0.9; ring.k.value = 1 + 0.2 * Math.sin(t * 5);
+      return;
+    }
+
     // ---- the cut: first a cross-section from the front, later a floor plan from above
-    const close = t >= T('halt-0.6') && t < T('back+0.4'), plan = t >= T('walk-0.1') && t < T('done-0.1') && !close;
-    if (plan) { CUT.normal.set(0, -1, 0); CUT.constant = lerp(11, 1.9, ramp(timing, t, 'walk-0.1', 1.1)); }
-    else { CUT.normal.set(0, 0, -1); CUT.constant = t < T('sacred') ? lerp(6.2, 0, ramp(timing, t, 'open', 1.7)) : 99; }
+    const close = between(t, 'reach+0.9', 'back+0.7'), plan = between(t, 'front+0.6', 'means-0.05') && !close;
+    if (plan) { CUT.normal.set(0, -1, 0); CUT.constant = lerp(11, 1.9, ramp(timing, t, 'front+0.6', 1.1)); }
+    else { CUT.normal.set(0, 0, -1); CUT.constant = between(t, 'secret', 'sacred') ? lerp(6.2, 0, ramp(timing, t, 'open-0.5', 1.4)) : 99; }
     INSIDE.visible = CUT.constant < 20;
     vessel.visible = !plan;
 
-    // ---- water
-    const first = t < T('why'), flowing = t >= T('sacred');
-    const flow = (m: THREE.Mesh, pr: number, glow = 0) => { const u = (m.material as THREE.ShaderMaterial).uniforms; u.tm!.value = t; u.pr!.value = pr; u.glow!.value = glow; m.visible = pr > 0; };
-    const run = (cue: string, over: number) => (first || flowing ? 2 : clamp((t - T(cue)) / over) * 1.15);
-    const named = first ? 0.15 : ramp(timing, t, 'name', 0.6) * 0.45;
-    flow(stream, run('pour', 0.35)); flow(sheet, run('pour+0.3', 1)); flow(onPitha, run('pour+1.2', 3.4), named * 0.4);
-    flow(fall, run('wall+0.1', 0.6), named); flow(canal, run('wall+0.6', 2), named); flow(pool, run('wall+2.2', 1.2), named * 0.7);
+    // ---- water. Before the explanation it is simply "the line"; it glows red when people step over it.
+    const told = t >= T('sacred'), early = t < T('secret');
+    const crossing = between(t, 'crowd', 'mystery') ? ramp(timing, t, 'cross-1.1', 0.5) : between(t, 'you', 'orr') ? ramp(timing, t, 'crossed-1', 0.5) : 0;
+    const red = between(t, 'line-0.2', 'crowd') ? ramp(timing, t, 'line', 0.5) : Math.max(crossing, between(t, 'step-0.6', 'start') ? ramp(timing, t, 'step', 0.3) * (1 - ramp(timing, t, 'wrong+0.7', 0.5)) : 0);
+    const glow = Math.max(red * 0.75, early ? 0.15 + 0.5 * ramp(timing, t, 'mystery', 0.5) * (0.8 + 0.2 * Math.sin(t * 3)) : ramp(timing, t, 'name', 0.6) * 0.45);
+    const white = early || told ? 0 : ramp(timing, t, 'milk', 0.6) * (1 - ramp(timing, t, 'drain', 1.2));
+    const flow = (m: THREE.Mesh, pr: number, share = 1) => { const u = (m.material as THREE.ShaderMaterial).uniforms; u.tm!.value = t; u.pr!.value = pr; u.glow!.value = glow * share; u.red!.value = red; u.milk!.value = white; m.visible = pr > 0; };
+    const run = (cue: string, over: number) => (early || told ? 2 : clamp((t - T(cue)) / over) * 1.15);
+    flow(stream, run('pour+0.6', 0.35), 0); flow(sheet, run('pour+0.9', 1), 0); flow(onPitha, run('offer+0.2', 3), 0.3);
+    flow(fall, run('wall+0.5', 0.6)); flow(canal, run('out', 1.5)); flow(pool, run('out+1.3', 1), 0.7);
     if (plan) stream.visible = false;
-    petals.visible = first || flowing;
+    petals.visible = early || told;
     seeds.forEach(([a, b, c], i) => { const x = 3.5 + ((a + t * 0.11) % 1) * 3.1; petals.setMatrixAt(i, M(x, 0.125 + Math.sin(t * 3 + i) * 0.008, (b - 0.5) * 0.36, 0, c * 6 + t * 0.3, 0, 0.07 + c * 0.035)); });
     petals.instanceMatrix.needsUpdate = true;
 
-    spots.forEach(([x, y, z, s], i) => { const a = Math.sin(t * 11 + i * 2.1) * 0.5 + Math.sin(t * 17.3 + i * 5) * 0.3; flames.setMatrixAt(i, M(x, y, z, a * 0.1, 0, Math.sin(t * 5 + i * 1.7) * 0.12, s * (1 + a * 0.08), s * (1 + a * 0.16), s * (1 + a * 0.08))); });
-    flames.instanceMatrix.needsUpdate = true;
-    warm[0]!.intensity = 9 + Math.sin(t * 13) * 0.4;
+    // ---- other devotees, who walk straight over the channel without noticing
+    const middle = (DRAIN_WEST + DRAIN_EAST) / 2, beside = between(t, 'start', 'front+0.6') || between(t, 'ask', 'you'), passing = between(t, 'crowd', 'mystery') || between(t, 'you', 'orr');
+    crowd.forEach((d, i) => {
+      d.g.visible = passing || (beside && d === friend);
+      if (!passing) return;
+      const first = t < T('mystery') ? T('cross-1.3') : T('crossed-1.3'), s = middle + (t - first) * 1.55 - i * 1.5, p = along(s), side = i % 2 ? 0.24 : -0.24, over = Math.exp(-(p.z ** 2) * 3.2);
+      d.g.position.set(p.x - p.tz * side, over * 0.24, p.z + p.tx * side); d.g.rotation.y = p.heading; d.g.scale.setScalar(1);
+      d.pose('namaste', 1); d.walk(s / 1.05 + i * 0.3, 1); d.head.rotation.set(0, -0.12, 0); d.expr({ smile: 1, blink: ((t + i * 0.7) / 3.1) % 1 < 0.045 ? 1 : 0 });
+    });
+    if (beside) { friend.g.position.set(1.75, 0, FRONT + 0.4); friend.g.rotation.y = Math.PI + 0.12; friend.body.rotation.set(0, 0, 0); friend.body.position.y = 0; friend.stand(); friend.pose('namaste', 1); friend.head.rotation.set(0.06 * Math.sin(t * 1.3), 0, 0); }
 
-    // ---- the walk
+    // ---- the devotee who knows
     hero.stand(); hero.body.position.y = 0; hero.body.rotation.set(0, 0, 0); hero.head.rotation.set(0, 0, 0); hero.expr({ smile: 1, blink: (t / 3.1) % 1 < 0.045 ? 1 : 0 });
-    let s = 0, lane = -0.34, heading = 0, on = 0, dir = 1, feet = 0;
-    const phase = (x: number) => x / 1.5;
-    if (first) {
-      // Seen first from afar, then arriving at the channel, stopping and turning round.
-      const m = move(t, 'hook', 'stop+0.9', DRAIN_WEST - 12, DRAIN_WEST), r = turned(t, 'stop+1.7');
-      s = m.s; on = m.on; heading = r * Math.PI; lane = lerp(-0.34, 0.34, r);
-      const away = clamp((t - T('stop+2.2')) / 1.2); if (away > 0) { s = DRAIN_WEST - away * 1.8; on = 1; dir = -1; }
-      out1(s < DRAIN_WEST - 0.01 && dir > 0 ? s : DRAIN_WEST); back1(dir < 0 ? DRAIN_WEST - s : 0); out2(0); back2(0);
-    } else if (t < T('how')) {
+    hero.g.visible = between(t, 'drain', 'sacred') || between(t, 'step-0.6', 'means-0.05') || between(t, 'ask', 'you') || t >= T('orr');
+    let s = 0, lane = -0.34, heading = 0, on = 0, dir = 1, feet = 0, bow = 0;
+    const bowed = (a: string, b: string) => ramp(timing, t, a, 0.5) * (1 - ramp(timing, t, b, 0.45));
+    if (t < T('start')) {
       // At the water's edge: the foot lifts, then is drawn back.
-      s = DRAIN_WEST + 0.1; feet = ease((t - T('nocross-0.5')) / 0.5) * (1 - ease((t - T('nocross+0.9')) / 0.6));
-      out1(DRAIN_WEST); back1(0); out2(0); back2(0);
-    } else {
-      const a = move(t, 'start+1.5', 'halt+0.3', 0, DRAIN_WEST), b = move(t, 'back+0.5', 'other+0.2', DRAIN_WEST, 0), c = move(t, 'other+0.2', 'home-0.25', LEN, DRAIN_EAST), d = move(t, 'home+0.25', 'done-0.1', DRAIN_EAST, LEN);
-      const r1 = turned(t, 'back'), r2 = turned(t, 'home-0.3');
+      s = DRAIN_WEST + 0.1; feet = ramp(timing, t, 'step-0.1', 0.5) * (1 - ramp(timing, t, 'wrong+0.1', 0.6));
+      const near = between(t, 'drain', 'start') ? DRAIN_WEST : 0;
+      out1(near); back1(0); out2(0); back2(0);
+    } else if (t < T('ask')) {
+      const a = move(t, 'front+0.4', 'halt+0.2', 0, DRAIN_WEST), b = move(t, 'back+0.7', 'far+0.1', DRAIN_WEST, 0), c = move(t, 'far+0.1', 'home-0.3', LEN, DRAIN_EAST), d = move(t, 'home+0.2', 'means-0.1', DRAIN_EAST, LEN);
+      const r1 = turned(t, 'back+0.1'), r2 = turned(t, 'home-0.35');
       let m = a; heading = r1 * Math.PI; lane = lerp(-0.34, 0.34, r1);
-      if (t >= T('back+0.5')) m = b;
-      if (t >= T('other+0.2')) m = c;
-      if (t >= T('home-0.25')) { m = d; heading = Math.PI * (1 + r2); lane = lerp(0.34, -0.34, r2); }
-      s = m.s; on = m.on; dir = m.dir;
-      const fade = 1 - ramp(timing, t, 'moon', 0.5), dim = 1 - 0.35 * ramp(timing, t, 'back', 0.5);
-      out1(a.s, fade * dim); back1(DRAIN_WEST - b.s, fade); out2(t < T('other+0.2') ? 0 : LEN - c.s, fade); back2(t < T('home') ? 0 : d.s - DRAIN_EAST, fade);
+      if (t >= T('back+0.7')) m = b;
+      if (t >= T('far+0.1')) m = c;
+      if (t >= T('home-0.3')) { m = d; heading = Math.PI * (1 + r2); lane = lerp(0.34, -0.34, r2); }
+      s = m.s; on = m.on; dir = m.dir; bow = bowed('halt+0.5', 'back-0.4');
+      const fade = 1 - ramp(timing, t, 'others-0.2', 0.6), dim = 1 - 0.35 * ramp(timing, t, 'back', 0.5);
+      out1(a.s, fade * dim); back1(DRAIN_WEST - b.s, fade); out2(t < T('far+0.1') ? 0 : LEN - c.s, fade); back2(t < T('home') ? 0 : d.s - DRAIN_EAST, fade);
+    } else {
+      out1(t >= T('orr') ? DRAIN_WEST : 0); back1(0); out2(0); back2(0);
+      // The last shot: stop, bow to the water, turn back.
+      const go = clamp((t - T('turned+0.35')) / 1.9) * 2.1;
+      s = DRAIN_WEST - go; on = clamp(go * 6); heading = turned(t, 'turned-0.2') * Math.PI; bow = bowed('orr+0.6', 'turned-0.4'); dir = -1;
     }
     const p = along(s);
     hero.g.position.set(p.x - p.tz * lane, 0, p.z + p.tx * lane);
@@ -297,34 +371,23 @@ export const createWorld = (gl: THREE.WebGLRenderer, timing: Timing) => {
     hero.g.scale.setScalar(plan ? 1.35 : 1);
     hero.pose('namaste', 1);
     if (feet > 0) { hero.step(feet, 0.3, 0.6, -0.15); hero.expr({ wide: 1, worry: feet, smile: 0.1, ly: 1 }); hero.head.rotation.x = 0.2 * feet; }
-    else if (on > 0) hero.walk(phase(s), on);
-    else {
-      hero.step(0); hero.stand();
-      const bow = ramp(timing, t, 'start', 0.5) * (1 - ramp(timing, t, 'start+1.0', 0.4)) + ramp(timing, t, 'done+0.3', 0.6) * (1 - ramp(timing, t, 'done+1.4', 0.5)) + ramp(timing, t, 'halt+0.5', 0.5) * (1 - ramp(timing, t, 'back-0.5', 0.4));
-      hero.body.rotation.x = 0.28 * bow;
-    }
-    hero.g.visible = !(t >= T('sacred') && t < T('nocross-0.6')); // the water has this shot to itself
-    // In front of the temple the devotee faces the shrine.
-    const face = (x: number, z: number) => { hero.g.position.set(x, 0, z); hero.g.rotation.y = Math.PI; };
-    if (t >= T('how') && t < T('start+1.5')) face(0.34, FRONT);
-    if (t >= T('done-0.1') && t < T('last')) face(0.34, FRONT);
-    if (t >= T('last')) { const q = along(DRAIN_WEST), r = turned(t, 'last+1.3'), go = clamp((t - T('last+2')) / 2.4); hero.g.position.set(q.x, 0, q.z - go * 2.2); hero.g.rotation.y = r * Math.PI; if (go > 0) hero.walk(phase(go * 2.2), clamp(go * 8)); }
-    friend.g.visible = (t >= T('how') && t < T('walk')) || (t >= T('done-0.1') && t < T('last'));
-    friend.g.position.set(1.75, 0, FRONT + 0.4); friend.g.rotation.y = Math.PI + 0.12; friend.pose('namaste', 1); friend.head.rotation.x = 0.06 * Math.sin(t * 1.3);
+    else if (on > 0) hero.walk(s / (plan ? 2.4 : 1.5), on);
+    else { hero.step(0); hero.stand(); hero.body.rotation.x = 0.28 * bow; }
+    if (between(t, 'start', 'front+0.4')) { hero.g.position.set(0.34, 0, FRONT); hero.g.rotation.y = Math.PI; hero.body.rotation.x = 0.28 * bowed('start+0.2', 'front-0.1'); }
+    // The question is put to the viewer, so the devotee turns to face them.
+    if (between(t, 'ask', 'you')) { hero.g.position.set(-0.5, 0, FRONT - 0.1); hero.g.rotation.y = lerp(Math.PI, -0.12, ramp(timing, t, 'ask-0.1', 0.6)); hero.head.rotation.set(0, 0, 0.07 * Math.sin((t - T('ask')) * 4)); }
 
-    // ---- trail into crescent
-    const shown = ramp(timing, t, 'moon-0.1', 0.5), k = ramp(timing, t, 'moon+0.5', 1.9), mm = trail.material as THREE.MeshBasicMaterial;
-    trail.visible = shown > 0 && t < T('end');
-    const intro = t < T('stop-0.3');
+    // ---- the ring of light: whole at first, broken by the water, and at last the crescent moon
+    const intro = t < T('line-0.2'), mm = trail.material as THREE.MeshBasicMaterial, k = ramp(timing, t, 'that', 1.5);
+    trail.visible = intro || between(t, 'others-0.2', 'ask');
     trail.geometry.setDrawRange(0, Infinity);
-    if (intro) {
-      // A full ring draws itself, then breaks open where the water crosses it.
-      const gap = ramp(timing, t, 'ring+0.2', 0.7);
-      trail.visible = true; shapeTrail(trail.geometry, 0, gap); mm.opacity = 1; mm.color.copy(GOLD);
-      trail.geometry.setDrawRange(0, Math.round(TRAIL * ease((t + 0.25) / (T('ring') - 0.1))) * 6);
-      hero.g.visible = false; for (const show of [out1, back1, out2, back2]) show(0);
+    if (trail.visible) {
+      const gap = intro ? ramp(timing, t, 'never+0.2', 0.7) : ramp(timing, t, 'broken-0.1', 0.6);
+      const drawn = intro ? ease((t + 0.25) / (T('never') - 0.1)) : ease((t - T('others-0.2')) / (T('full+0.5') - T('others-0.2')));
+      shapeTrail(trail.geometry, k, gap);
+      trail.geometry.setDrawRange(0, Math.round(TRAIL * drawn) * 6);
+      mm.opacity = 1; mm.color.copy(GOLD).lerp(PALE, k);
     }
-    if (!intro && trail.visible) { shapeTrail(trail.geometry, k); mm.opacity = shown; mm.color.copy(GOLD).lerp(PALE, k); }
   };
   return { root, environment, fog, update };
 };

@@ -9,6 +9,10 @@ Writes  public/<slug>/narration.flac  and  src/videos/<slug>/timing.json
 In the script, [name] directly before a word marks a cue. The marker is never
 spoken; timing.json records the second at which that word starts.
 
+With "engine": "recording" and "recording": "<file next to script.json>", a
+person's own voice is used untouched; "guideVoices" lists Edge voices in the
+same language that are only used to find the words (see align.py).
+
 There is no silent fallback: if the chosen engine fails, so does the command.
 The "draft" engine (eSpeak, offline, robotic) is only for blocking out timing.
 """
@@ -170,7 +174,29 @@ def draft(text, cfg, tmp):
     return tmp + ".wav", [(c, s, marks[i + 1][1] if i + 1 < len(marks) else min(total, end[0] or total)) for i, (c, s) in enumerate(marks)]
 
 
-ENGINES = {"edge": edge, "elevenlabs": elevenlabs, "draft": draft}
+ENGINES = {"edge": edge, "elevenlabs": elevenlabs, "draft": draft, "recording": None}
+
+
+def recorded(slug, script, tmp):
+    """Use a person's recording as it is, and work out when each word is spoken."""
+    from align import align
+    source, guides = ROOT / "src/videos" / slug / script["recording"], []
+    for v, voice in enumerate(script["guideVoices"]):
+        pcm, spoken = bytearray(bytes(int(.05 * RATE) * 2)), []
+        for n, beat in enumerate(script["beats"]):
+            text, _ = parse_beat(beat["text"])
+            audio, events = edge(text, {"voice": voice}, f"{tmp}/g{v}-{n}")
+            words = words_from_offsets(text, events)
+            a, b = max(0, words[0]["start"] - .04), words[-1]["end"] + .1
+            clock = len(pcm) / 2 / RATE
+            pcm.extend(subprocess.run(["ffmpeg", "-v", "error", "-i", audio, "-af", f"atrim={a}:{b},asetpts=PTS-STARTPTS", "-f", "s16le", "-ar", str(RATE), "-ac", "1", "-"], check=True, capture_output=True).stdout)
+            pcm.extend(bytes(int(.5 * RATE) * 2))
+            spoken.append([{**w, "start": clock + w["start"] - a, "end": clock + w["end"] - a} for w in words])
+        guide = f"{tmp}/guide{v}.wav"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", str(RATE), "-ac", "1", "-i", "-", guide], input=bytes(pcm), check=True)
+        guides.append((guide, [(w["start"], w["end"]) for b in spoken for w in b]))
+    spans = iter(align(source, guides))
+    return source, [[{"text": w["text"], "char": w["char"], "start": s, "end": e} for w, (s, e) in zip(b, spans)] for b in spoken]
 
 
 def build(slug, engine=None):
@@ -179,17 +205,23 @@ def build(slug, engine=None):
     engine = engine or script.get("engine", "edge")
     lead, gap, tail = script.get("lead", 0.3), script.get("gap", 0.35), script.get("tail", 1.2)
     words, beats, cues, pcm, clock = [], [], {}, bytearray(), lead
-    pcm.extend(bytes(int(lead * RATE) * 2))
     with tempfile.TemporaryDirectory() as tmp:
+        if engine == "recording":
+            source, takes = recorded(slug, script, tmp)
+            pcm.extend(subprocess.run(["ffmpeg", "-v", "error", "-i", str(source), "-f", "s16le", "-ar", str(RATE), "-ac", "1", "-"], check=True, capture_output=True).stdout)
+        else:
+            pcm.extend(bytes(int(lead * RATE) * 2))
         for n, beat in enumerate(script["beats"]):
             text, marks = parse_beat(beat["text"])
-            audio, events = ENGINES[engine](text, script, f"{tmp}/{n}")
-            spoken = words_from_offsets(text, events)
-            # Trim the engine's own silence so the gap between beats is ours.
-            a, b = max(0, spoken[0]["start"] - 0.04), spoken[-1]["end"] + 0.12
-            clip = subprocess.run(["ffmpeg", "-v", "error", "-i", audio, "-af", f"atrim={a}:{b},asetpts=PTS-STARTPTS,afade=t=in:d=0.01",
+            if engine == "recording":
+                spoken, a, clip, clock = takes[n], 0, b"", 0
+            else:
+                audio, events = ENGINES[engine](text, script, f"{tmp}/{n}")
+                spoken = words_from_offsets(text, events)
+                # Trim the engine's own silence so the gap between beats is ours.
+                a, b = max(0, spoken[0]["start"] - 0.04), spoken[-1]["end"] + 0.12
+                clip = subprocess.run(["ffmpeg", "-v", "error", "-i", audio, "-af", f"atrim={a}:{b},asetpts=PTS-STARTPTS,afade=t=in:d=0.01",
                                    "-f", "s16le", "-ar", str(RATE), "-ac", "1", "-"], check=True, capture_output=True).stdout
-            length = len(clip) / 2 / RATE
             here = [{"text": w["text"], "start": round(clock + w["start"] - a, 3), "end": round(clock + w["end"] - a, 3), "char": w["char"], **({"estimated": True} if w.get("estimated") else {})} for w in spoken]
             for name, at in {beat["id"]: 0, **marks}.items():
                 hit = next((w for w in here if w["char"] >= at), None)
@@ -202,9 +234,14 @@ def build(slug, engine=None):
                     print(f'note: cue [{name}] sits on "{hit["text"]}", which the voice ran into its neighbour; its time is estimated', file=sys.stderr)
             beats.append({"id": beat["id"], "start": here[0]["start"], "end": here[-1]["end"], "text": text})
             words += [{**{k: v for k, v in w.items() if k != "char"}, "beat": beat["id"]} for w in here]
+            if engine == "recording":
+                continue
             pause = tail if n == len(script["beats"]) - 1 else beat.get("gap", gap)
             pcm.extend(clip)
             pcm.extend(bytes(int(pause * RATE) * 2))
+            clock = len(pcm) / 2 / RATE
+        if engine == "recording":
+            pcm.extend(bytes(max(0, int((words[-1]["end"] + tail) * RATE) * 2 - len(pcm))))
             clock = len(pcm) / 2 / RATE
         raw = f"{tmp}/all.raw"
         Path(raw).write_bytes(pcm)
@@ -216,7 +253,7 @@ def build(slug, engine=None):
         out = ROOT / "public" / slug / "narration.flac"
         out.parent.mkdir(parents=True, exist_ok=True)
         subprocess.run(["ffmpeg", "-v", "error", "-y", *src, "-af", norm, "-ar", str(RATE), "-sample_fmt", "s16", str(out)], check=True)
-    timing = {"engine": engine, "voice": script["voice"] if engine != "draft" else script.get("draftVoice", "en-us"),
+    timing = {"engine": engine, "voice": script.get("voice", "recording") if engine != "draft" else script.get("draftVoice", "en-us"),
               "duration": round(clock, 3), "audio": f"{slug}/narration.flac", "cues": cues, "beats": beats, "words": words}
     (folder / "timing.json").write_text(json.dumps(timing, indent=1, ensure_ascii=False) + "\n")
     return timing
