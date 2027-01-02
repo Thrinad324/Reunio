@@ -1,9 +1,8 @@
 import {THREE,Bag,M,box,cyl,tor,lathe,pleat,tube,mould,lerp,rng} from './sculpt.js';
 import {MATS,makeLinga} from './temple.js';
 import {bush} from './grove.js';
-import {Doll} from './doll.js';
 /** A forest hermitage: a teacher under a banyan, two students, and a small lingam with a ring of light round it. */
-export function makeHermitage(){const herm=new THREE.Group();
+export function makeHermitage(sage,dis){const herm=new THREE.Group();
 {const b=new Bag(),r=rng(21);b.add(new THREE.CircleGeometry(60,48),'#5d6b3c','ground',M(0,0,0,-Math.PI/2));b.add(new THREE.CircleGeometry(3.6,40),'#9a7a55','ground',M(0,.012,.6,-Math.PI/2));
  // banyan
  b.add(tube([[0,-.2,-2.6],[.1,1.2,-2.7],[-.15,2.6,-2.8],[.2,4.3,-2.9]],u=>1.0-.45*u+.35*Math.pow(1-u,4)+.05*Math.sin(u*30),40,18),'#6b513d','stone');
@@ -23,7 +22,7 @@ export function makeHermitage(){const herm=new THREE.Group();
  herm.add(b.build(MATS))}
 const mini=new THREE.Group();mini.position.set(0,.16,1.55);mini.scale.setScalar(.42);{const l=makeLinga();mini.add(l);const b=new Bag();b.add(mould(1.9,1.9,[[.1,-.38],[.1,-.1],[0,-.05],[0,.02]]),'#8f8379','stone');mini.add(b.build(MATS))}herm.add(mini);
 const arcRing=(()=>{const g=new THREE.TorusGeometry(1.62,.05,8,120,Math.PI*2);const a=g.attributes.uv;const m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,uniforms:{b:{value:0},k:{value:1}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;uniform float b,k;void main(){float u=fract(v.x+.25);u=1.-u;if(u>b)discard;gl_FragColor=vec4(vec3(3.4,1.7,.4)*k,1.);}'}));m.rotation.x=-Math.PI/2;m.position.y=.1;mini.add(m);return m})();
-const sage=new Doll({beard:'#ece6da',brow:'#f2ede2',hair:'#8d8378',bun:1,vib:1,belly:1,skin:'#b97a4e',shawl:'#e07b1c',cloth:'#e07b1c'});sage.seat('#e07b1c');sage.g.position.set(0,.41,-.75);sage.g.scale.setScalar(1.15);herm.add(sage.g);
-const dis=[new Doll({bun:1,cloth:'#f0c46a',shawl:'#f0c46a',vib:1}),new Doll({bun:1,cloth:'#f4ead4',shawl:'#d8562a',vib:1,skin:'#9c6440'})];dis.forEach((d,i)=>{d.seat(i?'#f4ead4':'#f0c46a');d.g.position.set(i?1.3:-1.3,.0,.95);d.g.rotation.y=i?-2.2:2.2;d.pose('namaste');herm.add(d.g)});
+sage.g.position.set(0,.41,-.75);sage.g.scale.setScalar(1.4);herm.add(sage.g);
+dis.forEach((d,i)=>{d.g.position.set(i?1.28:-1.28,-.03,.75);d.g.rotation.y=i?-2.2:2.2;d.g.scale.setScalar(1.2);herm.add(d.g)});
 const hermFlames=[[-.75,.42,-.3],[-.98,0,2.2],[.98,0,2.2],[-1.9,0,-.2],[1.95,0,-.3]];
-return{group:herm,sage,students:dis,ring:arcRing.material.uniforms,flames:hermFlames}}
+return{group:herm,ring:arcRing.material.uniforms,flames:hermFlames}}

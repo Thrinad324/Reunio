@@ -1,3 +1,3 @@
 import type { Group } from 'three';
-import type { Doll } from './doll.js';
-export const makeHermitage: () => { group: Group; sage: Doll; students: Doll[]; ring: Record<'b' | 'k', { value: number }>; flames: number[][] };
+import type { Human } from '../people/human.js';
+export const makeHermitage: (sage: Human, students: Human[]) => { group: Group; ring: Record<'b' | 'k', { value: number }>; flames: number[][] };

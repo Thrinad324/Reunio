@@ -77,7 +77,8 @@ After rendering, run `ffprobe` on the MP4 to confirm picture, sound and length, 
 
 - `<Stage lens="cinema">` adds contact shadows, glow and film grading, for night scenes and lamps. The default `studio` lens suits bright product-style scenes.
 - `<Stage bed="<slug>/bed.flac">` plays music and ambience under the voice. `src/videos/pradakshina/bed.py` shows how to generate one that follows the cues and dips under speech. Run it again after every new narration.
-- `src/models/` holds reusable carved stone, water, temple and people. A clipping plane (`CUT`) slices the temple for cutaways.
+- **People** are real human figures, never doll shapes built from primitives. `src/people/human.js` dresses and moves a MakeHuman body: call `set({ t, walk, step, turn, bow, look, arms, face })` each frame. `cast.json` decides who they are, `looks.js` what they wear, and `public/people/CREDITS.md` explains how to add one. Tie `walk.cycle` to distance covered, and make `walk.stride` that distance divided by the figure's size, so feet stay planted. Check walks and turns on frames 0.15 s apart, not only on single stills.
+- `src/models/` holds reusable carved stone, water and temple. A clipping plane (`CUT`) slices the temple for cutaways.
 
 ## Voices
 

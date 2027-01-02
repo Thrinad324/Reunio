@@ -27,13 +27,13 @@ export function mat(kind,o={}){const P={stone:[.35,.42,.7,.85],paint:[.5,.15,.13
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vO;varying vec3 vON;').replace('#include <begin_vertex>','#include <begin_vertex>\nvO=position;vON=normal;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
 varying vec3 vO;varying vec3 vON;uniform sampler2D nz;float gN;
-vec3 tri(vec3 p){vec3 w=pow(abs(vON),vec3(4.));w/=w.x+w.y+w.z;return texture2D(nz,p.zy).rgb*w.x+texture2D(nz,p.xz).rgb*w.y+texture2D(nz,p.xy).rgb*w.z;}`)
+vec3 tri(vec3 p){vec3 w=pow(abs(vON),vec3(4.));w/=max(w.x+w.y+w.z,1e-4);return texture2D(nz,p.zy).rgb*w.x+texture2D(nz,p.xz).rgb*w.y+texture2D(nz,p.xy).rgb*w.z;}`)
     .replace('#include <color_fragment>',`#include <color_fragment>
 vec3 n1=tri(vO*${P[0].toFixed(3)});vec3 n2=tri(vO*${(P[0]*5.3).toFixed(3)});gN=n1.r*.5+n2.r*.5;
 diffuseColor.rgb*=1.+(gN-.5)*${(P[1]*2.2).toFixed(3)}+(n2.g-.5)*${(P[1]*.8).toFixed(3)};
 ${kind=='stone'||kind=='ground'?'diffuseColor.rgb*=1.-.28*n1.b*n2.r; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.86,.95,.82),smoothstep(.5,.75,n1.r)*.5);':''}`)
     .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-{float h=(gN+n2.g*.35)*${(P[2]*.035).toFixed(4)};vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec3 R1=cross(sy,normal),R2=cross(normal,sx);float de=dot(sx,R1)*faceDirection;vec3 g=sign(de)*(dFdx(h)*R1+dFdy(h)*R2);normal=normalize(abs(de)*normal-g);}`)
+{float h=(gN+n2.g*.35)*${(P[2]*.035).toFixed(4)};vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec3 R1=cross(sy,normal),R2=cross(normal,sx);float de=dot(sx,R1)*faceDirection;vec3 g=sign(de)*(dFdx(h)*R1+dFdy(h)*R2);vec3 bn=abs(de)*normal-g;float bl=dot(bn,bn);if(bl>1e-20)normal=bn/sqrt(bl);if(!(dot(normal,normal)>.25))normal=vec3(0.,0.,1.);}`)
     .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+(gN-.5)*.35,.06,1.);`)};
   m.customProgramCacheKey=()=>kind+(o.key||'');return m}
 // ---------- geometry bag

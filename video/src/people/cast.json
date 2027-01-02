@@ -1,0 +1,257 @@
+{
+ "hero": {
+  "body": {
+   "gender": 1,
+   "age": 0.54,
+   "muscle": 0.6,
+   "weight": 0.48,
+   "race": {
+    "african": 0.18,
+    "asian": 0.2,
+    "caucasian": 0.62
+   }
+  },
+  "skin": {
+   "tone": 0.39,
+   "color": null
+  },
+  "hair": {
+   "style": "short01",
+   "color": "#15100e"
+  },
+  "eyebrows": "eyebrow001",
+  "beard": "paint_stubble",
+  "face": {
+   "noseSize": 0.15
+  }
+ },
+ "elder": {
+  "body": {
+   "gender": 1,
+   "age": 0.66,
+   "muscle": 0.45,
+   "weight": 0.68,
+   "race": {
+    "african": 0.18,
+    "asian": 0.2,
+    "caucasian": 0.62
+   }
+  },
+  "skin": {
+   "tone": 0.52,
+   "color": null
+  },
+  "hair": {
+   "style": "short04",
+   "color": "#15100e"
+  },
+  "eyebrows": "eyebrow001",
+  "moustache": "rehmanpolanski_moustache_viking",
+  "face": {
+   "noseWidth": 0.2
+  }
+ },
+ "friend": {
+  "body": {
+   "gender": 0,
+   "age": 0.52,
+   "muscle": 0.45,
+   "weight": 0.5,
+   "race": {
+    "african": 0.18,
+    "asian": 0.2,
+    "caucasian": 0.62
+   }
+  },
+  "skin": {
+   "tone": 0.44,
+   "color": null
+  },
+  "hair": {
+   "style": "ponytail01",
+   "color": "#15100e"
+  },
+  "eyebrows": "eyebrow001",
+  "top": "toigo_basic_tucked_t-shirt",
+  "makeup": {
+   "eyeshadow": {
+    "amount": 0.45,
+    "color": "#1a1210"
+   },
+   "lips": {
+    "amount": 0.55,
+    "color": "#9a2f35"
+   },
+   "nails": {
+    "amount": 0,
+    "color": "#b0283a"
+   }
+  },
+  "face": {
+   "noseSize": -0.35,
+   "noseWidth": -0.3
+  }
+ },
+ "youth": {
+  "body": {
+   "gender": 1,
+   "age": 0.46,
+   "muscle": 0.5,
+   "weight": 0.42,
+   "race": {
+    "african": 0.18,
+    "asian": 0.2,
+    "caucasian": 0.62
+   }
+  },
+  "skin": {
+   "tone": 0.29,
+   "color": null
+  },
+  "hair": {
+   "style": "short01",
+   "color": "#15100e"
+  },
+  "eyebrows": "eyebrow007",
+  "face": {
+   "noseLength": 0.2
+  }
+ },
+ "mother": {
+  "body": {
+   "gender": 0,
+   "age": 0.62,
+   "muscle": 0.4,
+   "weight": 0.62,
+   "race": {
+    "african": 0.18,
+    "asian": 0.2,
+    "caucasian": 0.62
+   }
+  },
+  "skin": {
+   "tone": 0.48,
+   "color": null
+  },
+  "hair": {
+   "style": "ponytail01",
+   "color": "#15100e"
+  },
+  "eyebrows": "eyebrow001",
+  "top": "toigo_basic_tucked_t-shirt",
+  "makeup": {
+   "eyeshadow": {
+    "amount": 0.45,
+    "color": "#1a1210"
+   },
+   "lips": {
+    "amount": 0.55,
+    "color": "#9a2f35"
+   },
+   "nails": {
+    "amount": 0,
+    "color": "#b0283a"
+   }
+  },
+  "face": {
+   "noseSize": -0.35,
+   "noseWidth": -0.3
+  }
+ },
+ "uncle": {
+  "body": {
+   "gender": 1,
+   "age": 0.6,
+   "muscle": 0.5,
+   "weight": 0.6,
+   "race": {
+    "african": 0.18,
+    "asian": 0.2,
+    "caucasian": 0.62
+   }
+  },
+  "skin": {
+   "tone": 0.35,
+   "color": null
+  },
+  "hair": {
+   "style": "short02",
+   "color": "#15100e"
+  },
+  "eyebrows": "eyebrow012",
+  "beard": "paint_beard_short",
+  "face": {
+   "noseSize": 0.25
+  }
+ },
+ "sage": {
+  "body": {
+   "gender": 1,
+   "age": 0.84,
+   "muscle": 0.45,
+   "weight": 0.45,
+   "race": {
+    "african": 0.18,
+    "asian": 0.2,
+    "caucasian": 0.62
+   }
+  },
+  "skin": {
+   "tone": 0.37,
+   "color": null
+  },
+  "hair": {
+   "style": "long01",
+   "color": "#cfc9bd"
+  },
+  "eyebrows": "eyebrow005",
+  "beard": "rehmanpolanski_beard_viking",
+  "bottom": "toigo_harem_pants"
+ },
+ "student1": {
+  "body": {
+   "gender": 1,
+   "age": 0.44,
+   "muscle": 0.45,
+   "weight": 0.42,
+   "race": {
+    "african": 0.18,
+    "asian": 0.2,
+    "caucasian": 0.62
+   }
+  },
+  "skin": {
+   "tone": 0.33,
+   "color": null
+  },
+  "hair": {
+   "style": "short04",
+   "color": "#15100e"
+  },
+  "eyebrows": "eyebrow001",
+  "bottom": "toigo_harem_pants"
+ },
+ "student2": {
+  "body": {
+   "gender": 1,
+   "age": 0.45,
+   "muscle": 0.5,
+   "weight": 0.45,
+   "race": {
+    "african": 0.18,
+    "asian": 0.2,
+    "caucasian": 0.62
+   }
+  },
+  "skin": {
+   "tone": 0.49,
+   "color": null
+  },
+  "hair": {
+   "style": "short02",
+   "color": "#15100e"
+  },
+  "eyebrows": "eyebrow001",
+  "bottom": "toigo_harem_pants"
+ }
+}

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { at, ease, ramp, type Timing } from '../../kit/timing';
-import { Doll } from '../../models/doll.js';
+import { Human, type People } from '../../people/human.js';
+import { LOOKS } from '../../people/looks.js';
 import { makeGrove } from '../../models/grove.js';
 import { makeHermitage } from '../../models/hermitage.js';
 import { makeManuscript } from '../../models/palmleaf.js';
@@ -111,7 +112,7 @@ const shapeTrail = (g: THREE.BufferGeometry, k: number, gap = 1) => {
   p.needsUpdate = true; shade.needsUpdate = true;
 };
 
-export const createWorld = (gl: THREE.WebGLRenderer, timing: Timing) => {
+export const createWorld = (gl: THREE.WebGLRenderer, timing: Timing, people: People) => {
   gl.localClippingEnabled = true;
   const root = new THREE.Group(), heavens = sky(), T = (c: string) => at(timing, c);
   heavens.frustumCulled = false; heavens.renderOrder = -1;
@@ -226,7 +227,7 @@ export const createWorld = (gl: THREE.WebGLRenderer, timing: Timing) => {
   trail.frustumCulled = false; court.add(trail);
 
   // ---- the book and the hermitage stand where the temple does; only one set is shown at a time
-  const book = makeManuscript([['శివరహస్యం', 150], ['ఉగ్రఖండం', 150], ['ఇరవై ఆరవ అధ్యాయం', 122], ['అగస్త్య మహర్షి', 134]]), ashram = makeHermitage();
+  const book = makeManuscript([['శివరహస్యం', 150], ['ఉగ్రఖండం', 150], ['ఇరవై ఆరవ అధ్యాయం', 122], ['అగస్త్య మహర్షి', 134]]), who = (n: string) => new Human(people[n]!, LOOKS[n]), sage = who('sage'), students = [who('student1'), who('student2')], ashram = makeHermitage(sage, students);
   const lit = (group: THREE.Group, list: number[][]) => {
     const b = new Bag();
     list.forEach(([x = 0, y = 0, z = 0, k = 1]) => b.addBag(dish, M(x, y, z, 0, 0, 0, k)));
@@ -237,15 +238,7 @@ export const createWorld = (gl: THREE.WebGLRenderer, timing: Timing) => {
   const fires = [burn(court, spots), lit(book.group, book.flames), lit(ashram.group, ashram.flames)];
 
   // ---- people
-  const hero = new Doll({ cloth: '#f4ecd8', border: '#c9962b', shawl: '#9c2230', skin: '#b67a4c', vib: 1 });
-  const friend = new Doll({ fem: 1, cloth: '#1f6f62', border: '#e0a12e', blouse: '#a3264a', skin: '#c98a5c' });
-  const crowd = [
-    new Doll({ cloth: '#f0c46a', border: '#a3261f', shawl: '#2c5b9a', skin: '#9c6440', stache: 1 }),
-    friend,
-    new Doll({ cloth: '#dfe6ee', border: '#2c5b9a', shawl: '#d8862a', skin: '#c98a5c', vib: 1 }),
-    new Doll({ fem: 1, cloth: '#c0702a', border: '#8e1f4a', blouse: '#5b2a7e', skin: '#b97a4e' }),
-    new Doll({ cloth: '#efe0c4', border: '#1f6f62', shawl: '#1f6f62', skin: '#d39a6c' }),
-  ];
+  const hero = who('hero'), friend = who('friend'), crowd = [who('elder'), friend, who('youth'), who('mother'), who('uncle')];
   court.add(hero.g, ...crowd.map((d) => d.g));
 
   // ---- light
@@ -268,10 +261,14 @@ export const createWorld = (gl: THREE.WebGLRenderer, timing: Timing) => {
     const k = clamp((t - T(a)) / (T(b) - T(a)));
     return { s: lerp(from, to, k < 0.5 ? 0.5 * Math.pow(2 * k, 1.35) : 1 - 0.5 * Math.pow(2 - 2 * k, 1.35)), on: clamp(Math.min(k, 1 - k) * 12), dir: Math.sign(to - from) };
   };
-  const turned = (t: number, cue: string) => ramp(timing, t, cue, 0.6);
+  const turned = (t: number, cue: string) => ramp(timing, t, cue, 0.75);
 
   const between = (t: number, a: string, b: string) => t >= T(a) && t < T(b);
   const lamps = { court: warm.map((l) => [...l.position.toArray(), l.intensity]), book: [[-2.2, 1.5, -2.2, 8], [2.2, 1.5, 2.2, 8], [0, 3.5, 0, 5], [-2.2, 1.2, 2.4, 5], [2.2, 1.2, -2.4, 5]], ashram: [[-2.2, 1.8, 2.2, 5], [2.3, 1.9, 1.8, 4.5], [0, 1.0, 2.6, 1.5], [-2.8, 1.8, -0.8, 3], [2.8, 1.8, -1, 3]] };
+
+  const bowed = (t: number, a: string, b: string) => ramp(timing, t, a, 0.6) * (1 - ramp(timing, t, b, 0.5));
+  const smooth01 = (x: number) => { const k = clamp(x); return k * k * (3 - 2 * k); };
+  const blinks = (t: number, i: number) => { const q = (t / (3.1 + i * 0.37) + i * 0.31) % 1; return q < 0.05 ? Math.sin((q / 0.05) * Math.PI) : 0; };
 
   const update = (t: number) => {
     (heavens.material as THREE.ShaderMaterial).uniforms.tm!.value = t;
@@ -294,13 +291,9 @@ export const createWorld = (gl: THREE.WebGLRenderer, timing: Timing) => {
       return;
     }
     if (set === 'ashram') {
-      const { sage, students, ring } = ashram, a = ramp(timing, t, 'sage+0.3', 1) - ramp(timing, t, 'clear+0.7', 0.8), b = ramp(timing, t, 'nocut', 0.5) * (1 - ramp(timing, t, 'nocut+1.6', 0.6));
-      sage.body.rotation.set(0.05 + 0.03 * Math.sin(t * 1.3), 0.05 * Math.sin(t * 0.9), 0);
-      sage.reach(1, -0.34, 1.22 + 0.2 * a + Math.sin(t * 4.2) * 0.03, 0.42 + b * 0.1, [0.6, -0.5, -0.3], [Math.PI - 0.2, 0.25, 0.1]);
-      sage.reach(0, 0.26, 1.02, 0.4, [0.6, -0.5, -0.3], [-Math.PI / 2 + 0.2, 0, 0]);
-      sage.head.rotation.set(0.14 - 0.08 * a + Math.sin(t * 2.1) * 0.025, 0.14 * Math.sin(t * 0.8), 0.03 * Math.sin(t * 1.7));
-      sage.expr({ blink: (t / 3.3) % 1 < 0.045 ? 1 : 0, ly: 0.5 });
-      students.forEach((d, i) => { d.body.rotation.set(0.04 + 0.03 * Math.sin(t * 1.1 + i * 2), 0, 0); d.head.rotation.set(-0.1 + 0.07 * Math.sin(t * 1.9 + i * 2) * ramp(timing, t, 'nocut', 0.5), 0, 0.05 * Math.sin(t + i)); });
+      const { ring } = ashram, a = ramp(timing, t, 'sage+0.3', 1) - 0.45 * ramp(timing, t, 'clear+0.7', 0.8), point = ramp(timing, t, 'nocut', 0.5) * (1 - ramp(timing, t, 'nocut+1.6', 0.6));
+      sage.set({ t, arms: 'teach', gesture: clamp(a + 0.12 * Math.sin(t * 2.1)), look: [0.28 * Math.sin(t * 0.8), 0.1 + 0.14 * point + 0.03 * Math.sin(t * 2.1), 0.04 * Math.sin(t * 1.7)], bow: 0.05 + 0.08 * point, face: { smile: 0.5, blink: blinks(t, 0), talk: 1, down: 0.25 } });
+      students.forEach((d, i) => d.set({ t, look: [i ? 0.35 : -0.35, -0.12 + 0.09 * Math.max(0, Math.sin(t * 2.4 + i * 2)) * ramp(timing, t, 'nocut', 0.5), 0.03 * Math.sin(t + i)], face: { smile: 0.6, blink: blinks(t, i + 1) } }));
       // The ring of light goes round the small lingam and stops short of closing.
       ring.b.value = ease((t - T('teach-0.5')) / (T('nocut') - T('teach-0.5'))) * 0.9; ring.k.value = 1 + 0.2 * Math.sin(t * 5);
       return;
@@ -333,17 +326,18 @@ export const createWorld = (gl: THREE.WebGLRenderer, timing: Timing) => {
     crowd.forEach((d, i) => {
       d.g.visible = passing || (beside && d === friend);
       if (!passing) return;
-      const first = t < T('mystery') ? T('cross-1.3') : T('crossed-1.3'), s = middle + (t - first) * 1.55 - i * 1.5, p = along(s), side = i % 2 ? 0.24 : -0.24, over = Math.exp(-(p.z ** 2) * 3.2);
-      d.g.position.set(p.x - p.tz * side, over * 0.24, p.z + p.tx * side); d.g.rotation.y = p.heading; d.g.scale.setScalar(1);
-      d.pose('namaste', 1); d.walk(s / 1.05 + i * 0.3, 1); d.head.rotation.set(0, -0.12, 0); d.expr({ smile: 1, blink: ((t + i * 0.7) / 3.1) % 1 < 0.045 ? 1 : 0 });
+      const first = t < T('mystery') ? T('cross-1.3') : T('crossed-1.3'), s = middle + (t - first) * 1.4 - i * 1.4, p = along(s), side = i % 2 ? 0.34 : -0.3;
+      d.g.position.set(p.x - p.tz * side, 0, p.z + p.tx * side); d.g.rotation.y = p.heading; d.g.scale.setScalar(1);
+      // They step up on to the kerb of the channel and over it.
+      const kerb = (ahead: number) => 0.2 * (1 - smooth01((Math.abs(p.z + p.tz * ahead * 1.07) - 0.42) / 0.2));
+      d.set({ t, walk: { cycle: s / 1.42 + i * 0.37, amp: 1, stride: 1.42 / 1.07, over: kerb, rise: 0.17 * Math.exp(-(p.z ** 2) * 2.2) }, look: [[-0.35, 0.1, -0.15, -0.3, 0.12][i]! + 0.08 * Math.sin(t + i * 2), 0.03, 0], face: { smile: 1, blink: blinks(t, i) } });
     });
-    if (beside) { friend.g.position.set(1.75, 0, FRONT + 0.4); friend.g.rotation.y = Math.PI + 0.12; friend.body.rotation.set(0, 0, 0); friend.body.position.y = 0; friend.stand(); friend.pose('namaste', 1); friend.head.rotation.set(0.06 * Math.sin(t * 1.3), 0, 0); }
+    if (beside) { friend.g.position.set(1.75, 0, FRONT + 0.4); friend.g.rotation.y = Math.PI + 0.12; friend.set({ t, look: [0.05 * Math.sin(t), 0.05 + 0.04 * Math.sin(t * 1.3), 0], bow: between(t, 'start', 'front+0.6') ? 0.3 * bowed(t, 'start+0.35', 'front') : 0, face: { smile: 0.6, blink: blinks(t, 2) } }); }
 
     // ---- the devotee who knows
-    hero.stand(); hero.body.position.y = 0; hero.body.rotation.set(0, 0, 0); hero.head.rotation.set(0, 0, 0); hero.expr({ smile: 1, blink: (t / 3.1) % 1 < 0.045 ? 1 : 0 });
     hero.g.visible = between(t, 'drain', 'sacred') || between(t, 'step-0.6', 'means-0.05') || between(t, 'ask', 'you') || t >= T('orr');
+    let turn: number | undefined, turnBy = Math.PI;
     let s = 0, lane = -0.34, heading = 0, on = 0, dir = 1, feet = 0, bow = 0;
-    const bowed = (a: string, b: string) => ramp(timing, t, a, 0.5) * (1 - ramp(timing, t, b, 0.45));
     if (t < T('start')) {
       // At the water's edge: the foot lifts, then is drawn back.
       s = DRAIN_WEST + 0.1; feet = ramp(timing, t, 'step-0.1', 0.5) * (1 - ramp(timing, t, 'wrong+0.1', 0.6));
@@ -352,30 +346,33 @@ export const createWorld = (gl: THREE.WebGLRenderer, timing: Timing) => {
     } else if (t < T('ask')) {
       const a = move(t, 'front+0.4', 'halt+0.2', 0, DRAIN_WEST), b = move(t, 'back+0.7', 'far+0.1', DRAIN_WEST, 0), c = move(t, 'far+0.1', 'home-0.3', LEN, DRAIN_EAST), d = move(t, 'home+0.2', 'means-0.1', DRAIN_EAST, LEN);
       const r1 = turned(t, 'back+0.1'), r2 = turned(t, 'home-0.35');
-      let m = a; heading = r1 * Math.PI; lane = lerp(-0.34, 0.34, r1);
+      let m = a; heading = r1 * Math.PI; turn = r1; lane = lerp(-0.34, 0.34, r1);
       if (t >= T('back+0.7')) m = b;
       if (t >= T('far+0.1')) m = c;
-      if (t >= T('home-0.3')) { m = d; heading = Math.PI * (1 + r2); lane = lerp(0.34, -0.34, r2); }
-      s = m.s; on = m.on; dir = m.dir; bow = bowed('halt+0.5', 'back-0.4');
+      if (t >= T('home-0.3')) { m = d; heading = Math.PI * (1 + r2); turn = r2; lane = lerp(0.34, -0.34, r2); }
+      s = m.s; on = m.on; dir = m.dir; bow = bowed(t, 'halt+0.5', 'back-0.4');
       const fade = 1 - ramp(timing, t, 'others-0.2', 0.6), dim = 1 - 0.35 * ramp(timing, t, 'back', 0.5);
       out1(a.s, fade * dim); back1(DRAIN_WEST - b.s, fade); out2(t < T('far+0.1') ? 0 : LEN - c.s, fade); back2(t < T('home') ? 0 : d.s - DRAIN_EAST, fade);
     } else {
       out1(t >= T('orr') ? DRAIN_WEST : 0); back1(0); out2(0); back2(0);
       // The last shot: stop, bow to the water, turn back.
       const go = clamp((t - T('turned+0.35')) / 1.9) * 2.1;
-      s = DRAIN_WEST - go; on = clamp(go * 6); heading = turned(t, 'turned-0.2') * Math.PI; bow = bowed('orr+0.6', 'turned-0.4'); dir = -1;
+      s = DRAIN_WEST - go; on = clamp(go * 6); turn = turned(t, 'turned-0.2'); heading = turn * Math.PI; bow = bowed(t, 'orr+0.6', 'turned-0.4'); dir = -1;
     }
     const p = along(s);
     hero.g.position.set(p.x - p.tz * lane, 0, p.z + p.tx * lane);
     hero.g.rotation.y = p.heading + heading;
     hero.g.scale.setScalar(plan ? 1.35 : 1);
-    hero.pose('namaste', 1);
-    if (feet > 0) { hero.step(feet, 0.3, 0.6, -0.15); hero.expr({ wide: 1, worry: feet, smile: 0.1, ly: 1 }); hero.head.rotation.x = 0.2 * feet; }
-    else if (on > 0) hero.walk(s / (plan ? 2.4 : 1.5), on);
-    else { hero.step(0); hero.stand(); hero.body.rotation.x = 0.28 * bow; }
-    if (between(t, 'start', 'front+0.4')) { hero.g.position.set(0.34, 0, FRONT); hero.g.rotation.y = Math.PI; hero.body.rotation.x = 0.28 * bowed('start+0.2', 'front-0.1'); }
+    let look: [number, number, number] = [0, 0.05, 0];
+    const face = { smile: 0.8, blink: blinks(t, 0), worry: 0, down: 0 };
+    const water = plan ? 0 : Math.max(feet, t < T('sacred') ? 0.7 : 0, between(t, 'reach', 'back') ? 1 : 0, t >= T('orr') ? 1 - ramp(timing, t, 'turned-0.2', 0.4) : 0);
+    look[1] += 0.3 * water; face.down = 0.55 * water;
+    if (feet > 0) Object.assign(face, { worry: feet, smile: 0.1 });
+    if (between(t, 'start', 'front+0.4')) { hero.g.position.set(0.34, 0, FRONT); hero.g.rotation.y = Math.PI; turn = undefined; bow = bowed(t, 'start+0.1', 'front-0.15'); }
     // The question is put to the viewer, so the devotee turns to face them.
-    if (between(t, 'ask', 'you')) { hero.g.position.set(-0.5, 0, FRONT - 0.1); hero.g.rotation.y = lerp(Math.PI, -0.12, ramp(timing, t, 'ask-0.1', 0.6)); hero.head.rotation.set(0, 0, 0.07 * Math.sin((t - T('ask')) * 4)); }
+    if (between(t, 'ask', 'you')) { turn = ramp(timing, t, 'ask-0.1', 0.9); turnBy = -Math.PI - 0.12; hero.g.position.set(-0.5, 0, FRONT - 0.1); hero.g.rotation.y = Math.PI + turn * turnBy; look = [0, 0.02, 0.07 * Math.sin((t - T('ask')) * 4)]; }
+    const cycle = plan ? 2.4 : 1.4;
+    hero.set({ t, walk: { cycle: s / cycle, amp: on, stride: cycle / 1.07 / (plan ? 1.35 : 1) }, step: feet, turn, turnBy, bow: bow * 0.75, look, face });
 
     // ---- the ring of light: whole at first, broken by the water, and at last the crescent moon
     const intro = t < T('line-0.2'), mm = trail.material as THREE.MeshBasicMaterial, k = ramp(timing, t, 'that', 1.5);
