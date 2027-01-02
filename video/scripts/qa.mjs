@@ -40,7 +40,7 @@ await chrome.close({ silent: true });
 
 const lum = (css) => { const [r, g, b] = css.match(/[\d.]+/g).slice(0, 3).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-const edge = height * 0.04, minText = height * 0.026;
+const edge = Math.min(width, height) * 0.04, minText = Math.min(width, height) * 0.026;
 for (const r of reports.sort((a, b) => a.frame - b.frame)) {
   const where = `${r.name} (${(r.frame / fps).toFixed(2)} s)`;
   if (r.motion < 1e-4) problems.push(`${where}: the camera is standing still`);
@@ -64,7 +64,7 @@ if (timing.duration - timing.words.at(-1).end > 2) problems.push('more than 2 s 
 
 const sheet = path.join(root, 'out', slug, 'storyboard.jpg');
 const inputs = jobs.flatMap((j) => ['-i', j.file]);
-const cols = 3, cell = 640, rowH = Math.round(cell * height / width);
+const cols = width > height ? 3 : 7, cell = width > height ? 640 : 300, rowH = Math.round(cell * height / width);
 const scaled = jobs.map((_, i) => `[${i}]scale=${cell}:${rowH}[s${i}]`).join(';');
 const layout = jobs.map((_, i) => `${(i % cols) * cell}_${Math.floor(i / cols) * rowH}`).join('|');
 execFileSync('ffmpeg', ['-v', 'error', '-y', ...inputs, '-filter_complex', `${scaled};${jobs.map((_, i) => `[s${i}]`).join('')}xstack=inputs=${jobs.length}:layout=${layout}:fill=black`, '-frames:v', '1', sheet]);

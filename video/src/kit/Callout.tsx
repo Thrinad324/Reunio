@@ -22,7 +22,7 @@ export const Callout = ({ name, from, until, point, offset, title, detail, ink =
   const line = ease((t - start) / 0.35), open = ease((t - start - 0.15) / 0.35), gone = clamp01((t - end) / 0.25);
   const p = new Vector3(...point).project(camera);
   if (p.z > 1) return null;
-  const unit = height / 1080;
+  const unit = Math.min(width, height) / 1080;
   const x = ((p.x + 1) / 2) * width, y = ((1 - p.y) / 2) * height;
   const lx = x + offset[0] * unit, ly = y + offset[1] * unit, left = offset[0] < 0;
   return (

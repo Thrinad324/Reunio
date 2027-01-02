@@ -3,7 +3,7 @@ import { Audio } from '@remotion/media';
 import { ThreeCanvas } from '@remotion/three';
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { AbsoluteFill, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
-import { ACESFilmicToneMapping, HalfFloatType, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Vector2, WebGLRenderTarget, type IUniform } from 'three';
+import { ACESFilmicToneMapping, HalfFloatType, LinearSRGBColorSpace, NoToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Vector2, WebGLRenderTarget, type IUniform } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { BokehPass } from 'three/examples/jsm/postprocessing/BokehPass.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -11,6 +11,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { applyCamera, cameraAt, type CameraState, type Shot } from './camera';
 import { Qa } from './Qa';
+import { Post } from '../models/sculpt.js';
 import type { Timing } from './timing';
 
 const TimeContext = createContext<{ t: number; timing: Timing; camera: PerspectiveCamera } | null>(null);
@@ -54,14 +55,30 @@ const Lens = ({ state, width, height }: { state: CameraState; width: number; hei
   return null;
 };
 
+/** Film look: contact shadows, glow round bright things, soft focus and grading in one pass. Needs HDR colours. */
+const CinemaLens = ({ state, width, height, t }: { state: CameraState; width: number; height: number; t: number }) => {
+  const { gl, scene, camera } = useThree();
+  const post = useMemo(() => new Post(gl, width, height), [gl, width, height]);
+  useFrame(() => {
+    gl.toneMapping = NoToneMapping;
+    gl.outputColorSpace = LinearSRGBColorSpace;
+    applyCamera(camera as PerspectiveCamera, state, width / height);
+    post.render(scene, camera as PerspectiveCamera, { fo: state.focus, ap: state.blur, ex: 1.15, vg: 0.9, tm: t, fade: 1 });
+  }, 1);
+  return null;
+};
+
 export type FilmProps = { qa?: boolean };
 
 /**
  * Voice, camera and lens for one film. `children` is the 3D scene,
  * `overlay` the flat layer of callouts, which stays sharp at any focus.
  */
-export const Stage = ({ timing, shots, background, children, overlay, qa }: {
+export const Stage = ({ timing, shots, background, children, overlay, qa, lens = 'studio', bed }: {
   timing: Timing; shots: Shot[]; background: string; children: ReactNode; overlay?: ReactNode;
+  lens?: 'studio' | 'cinema';
+  /** Music and ambience under the voice, already mixed to the right level. */
+  bed?: string;
 } & FilmProps) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
@@ -74,12 +91,13 @@ export const Stage = ({ timing, shots, background, children, overlay, qa }: {
       <ThreeCanvas width={size.x} height={size.y} dpr={1} shadows={{ type: PCFShadowMap }} gl={{ antialias: false, toneMapping: ACESFilmicToneMapping }}>
         <color attach="background" args={[background]} />
         <TimeContext.Provider value={film}>{children}</TimeContext.Provider>
-        <Lens state={state} width={width} height={height} />
+        {lens === 'cinema' ? <CinemaLens state={state} width={width} height={height} t={t} /> : <Lens state={state} width={width} height={height} />}
       </ThreeCanvas>
       <TimeContext.Provider value={film}>
         <AbsoluteFill>{overlay}</AbsoluteFill>
       </TimeContext.Provider>
       <Audio src={staticFile(timing.audio)} />
+      {bed ? <Audio src={staticFile(bed)} /> : null}
       {qa ? <Qa shots={shots} timing={timing} /> : null}
     </AbsoluteFill>
   );

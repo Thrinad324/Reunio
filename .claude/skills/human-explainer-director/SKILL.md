@@ -42,7 +42,7 @@ Describe shots in the `Shot[]` list and let `cameraAt()` move the camera. Do not
 - Model real behaviour, so a viewer can trust what they see. In `lock`, pin height comes from the key's actual edge.
 - Explain insides with a true cross-section: build the part open. Give each part one colour and never reuse it for something else.
 - Reveal one thing at a time, on its word. Nothing is labelled before the narrator reaches it, and labels leave when the talk moves on.
-- Use `<Callout>`: pinned to a 3D point, drawn flat so it stays sharp at any focus. Titles of 1 to 3 words, detail of 5 words at most, no more than 3 on screen. Never repeat the narration as text.
+- Use `<Callout>`: pinned to a 3D point, drawn flat so it stays sharp at any focus. Titles of 1 to 3 words, detail of 5 words at most, no more than 3 on screen. Callouts never repeat the narration; for viewers with the sound off, add `<Captions />`, which lights up each word as it is spoken. Keep callouts clear of it (it sits 15% up from the bottom).
 
 ## Rule 4. Look at the frames before exporting
 
@@ -64,13 +64,20 @@ cd video
 npm ci && npm run setup:voice          # once per machine or session
 npm run narrate -- <slug>              # voice and timing
 npm run typecheck
-npm run qa -- <slug>                   # then look at the frames
+npm run look -- <slug> lift+0.5 name    # quick: only the moments you name
+npm run qa -- <slug>                   # everything; then look at the frames
 npm run render -- <slug>               # out/<slug>/<slug>.mp4
 ```
 
-New video: copy the shape of `src/videos/lock/` (`script.json`, `Film.tsx`, a file for the model), then add one line to `films` in `src/Root.tsx`. Scenes are pure functions of `t` from `useFilm()`: no `useFrame`, `Math.random()`, `Date.now()` or timers.
+New video: copy the shape of `src/videos/lock/` (`script.json`, `Film.tsx`, a file for the model), then add one line to `films` in `src/Root.tsx` (`size: [1080, 1920]` for a phone video, `fps: 24` to render faster). Scenes are pure functions of `t` from `useFilm()`: no `useFrame`, `Math.random()`, `Date.now()` or timers.
 
 After rendering, run `ffprobe` on the MP4 to confirm picture, sound and length, watch a few frames taken from the MP4 itself, and send the file to the user. `out/` is not committed.
+
+## Look and sound options
+
+- `<Stage lens="cinema">` adds contact shadows, glow and film grading, for night scenes and lamps. The default `studio` lens suits bright product-style scenes.
+- `<Stage bed="<slug>/bed.flac">` plays music and ambience under the voice. `src/videos/pradakshina/bed.py` shows how to generate one that follows the cues and dips under speech. Run it again after every new narration.
+- `src/models/` holds reusable carved stone, water, temple and people. A clipping plane (`CUT`) slices the temple for cutaways.
 
 ## Voices
 

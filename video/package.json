@@ -31,6 +31,7 @@
     "typecheck": "tsc",
     "studio": "remotion studio",
     "qa": "node scripts/qa.mjs",
+    "look": "node scripts/look.mjs",
     "render": "node scripts/render.mjs",
     "test:voice": ".venv/bin/python -m unittest discover -s tts"
   }
